@@ -1,0 +1,39 @@
+name: calculator-release
+
+on:
+  push:
+    tags:
+      - "calculator-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Test calculator engine
+        run: dotnet run --project windows-calculator.tests/CalculatorEngine.Tests.csproj
+
+      - name: Publish Windows executable
+        run: dotnet publish windows-calculator/WindowsCalculator.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          cp windows-calculator/bin/Release/net11.0-windows/win-x64/publish/OpenCodeCalculator.exe dist/OpenCodeCalculator-win-x64.exe
+          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 ||
+            gh release create "${GITHUB_REF_NAME}" \
+              dist/OpenCodeCalculator-win-x64.exe \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Windows Scientific Calculator ${GITHUB_REF_NAME#calculator-v}" \
+              --notes "Standalone Windows x64 scientific calculator. Download OpenCodeCalculator-win-x64.exe and run it directly. The executable is unsigned; Windows SmartScreen may show a warning."

@@ -10,6 +10,10 @@ node_modules
 playground
 tmp
 dist
+windows-calculator/bin
+windows-calculator/obj
+windows-calculator.tests/bin
+windows-calculator.tests/obj
 dist-node
 ts-dist
 .turbo
