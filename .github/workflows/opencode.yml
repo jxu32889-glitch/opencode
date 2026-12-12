@@ -1,25 +1,26 @@
 name: OpenCode
-
 on:
   issue_comment:
     types: [created]
-
 permissions:
   contents: write
   issues: write
   pull-requests: write
   id-token: write
-
 jobs:
   opencode:
+    if: >-
+      contains(github.event.comment.body, '/oc') &&
+      (github.event.comment.author_association == 'OWNER' ||
+       github.event.comment.author_association == 'MEMBER' ||
+       github.event.comment.author_association == 'COLLABORATOR')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Run OpenCode
-        uses: anomalyco/opencode/github@latest
+        uses: sst/opencode/github@latest
         env:
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
-        with:
-          model: zhipuai/glm-4-flash
+          OPENCODE_MODEL: zhipuai/glm-4.5-flash
