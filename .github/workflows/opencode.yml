@@ -24,4 +24,4 @@ jobs:
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         with:
-          model: nvidia/llama-3.3-nemotron-super-49b-v1.5
+          model: nvidia/nemotron-3.5-super-vl-120b-a12b
