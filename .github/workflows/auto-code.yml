@@ -1,0 +1,86 @@
+name: Auto Code Workflow
+
+# 通过 API 手动触发（workflow_dispatch）或手动在 UI 里点 “Run workflow”
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '模式 (generate|patch|build)'
+        required: true
+        type: string
+      code:
+        description: '要写/修改的代码片段（JSON 字符串）'
+        required: true
+        type: string
+
+permissions:
+  contents: write   # 需要写入代码库
+  issues: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  auto-code:
+    runs-on: ubuntu-latest
+    steps:
+      # ---------- 1️⃣ 检出代码 ----------
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true   # 必须保持 true 才能后续提交
+
+      # ---------- 2️⃣ 写代码 ----------
+      - name: Write code file
+        id: write
+        run: |
+          # 解析传入的 JSON 参数
+          echo "$CODE" | jq -r '.file'   > file_path.txt
+          echo "$CODE" | jq -r '.content' > code.txt
+          FILE=$(cat file_path.txt)
+          echo "$(cat code.txt)" > $FILE
+          echo "file=$FILE" >> $GITHUB_OUTPUT
+
+      # ---------- 3️⃣ 验证代码 ----------
+      - name: Lint (ESLint)
+        if: inputs.mode == 'generate' || inputs.mode == 'patch'
+        run: |
+          npm install -g eslint
+          eslint ${{ steps.write.outputs.file }} --quiet
+
+      - name: Run unit tests
+        if: inputs.mode == 'generate' || inputs.mode == 'patch'
+        run: |
+          npm install
+          npm test   # 这里假设项目有 jest 单元测试
+
+      # ---------- 4️⃣ 修改代码（可选） ----------
+      - name: Apply patch
+        if: inputs.mode == 'patch'
+        run: |
+          echo "$CODE" | jq -r '.diff' > patch.diff
+          git apply patch.diff
+
+      # ---------- 5️⃣ 打包 ----------
+      - name: Package (zip)
+        run: |
+          zip -r code-package.zip ${{ steps.write.outputs.file }}
+
+      # ---------- 6️⃣ 提交 & 推送 ----------
+      - name: Commit & Push
+        if: always()
+        env:
+          GIT_AUTHOR_NAME: github-actions
+          GIT_AUTHOR_EMAIL: github-actions@github.com
+        run: |
+          git config user.name "$GIT_AUTHOR_NAME"
+          git config user.email "$GIT_AUTHOR_EMAIL"
+          git add ${{ steps.write.outputs.file }}
+          git commit -m "auto: ${{ inputs.mode }} code changes"
+          git push origin dev   # 或者创建新分支
+
+      # ---------- 7️⃣（可选）部署 ----------
+      - name: Deploy (Docker)
+        if: inputs.mode == 'build'
+        run: |
+          docker build -t myapp:${{ github.sha }} .
+          docker push your-registry/myapp:${{ github.sha }}
