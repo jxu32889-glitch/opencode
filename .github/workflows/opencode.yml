@@ -33,7 +33,7 @@ jobs:
       - name: Call custom API
         env:
           # 将 YOUR_API_KEY_NAME 替换为您在 GitHub Secrets 中配置的密钥名称（如：NVIDIA_API_KEY）
-          API_KEY: ${{ secrets.YOUR_API_KEY_NAME }}
+          API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         run: |
           # 示例：使用 curl 发送 POST 请求
           curl -X POST "https://your-api-endpoint.com/generate" \
