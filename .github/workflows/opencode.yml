@@ -23,11 +23,7 @@ jobs:
       - name: Run OpenCode
         uses: sst/opencode/github@latest
         env:
-          # 强制 OpenCode 使用 OpenAI 兼容协议访问英伟达
-          OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
-          # 如果你需要强制指定，也可以加上这个（选填）
-          OPENAI_BASE_API: https://integrate.api.nvidia.com/v1
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         with:
-          # 关键修改：使用 openai/ 前缀，让 OpenCode 知道去调 base_url
-          model: openai/nvidia/nemotron-3.5-super-vl-120b-a12b
+          # 这里的格式是 provider/model
+          model: nvidia/nemotron-3-ultra-550b-a55b
