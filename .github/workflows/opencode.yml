@@ -22,6 +22,6 @@ jobs:
       - name: Run OpenCode
         uses: sst/opencode/github@latest
         env:
-          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
-          MODEL: zhipuai/glm-4.5-flash
-
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        with:
+          model: nvidia/nemotron-3.5-nano-30b-a3b
