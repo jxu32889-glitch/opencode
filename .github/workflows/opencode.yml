@@ -1,19 +1,45 @@
+name: OpenCode Comment Handler
+
+# 触发条件：issue_comment 事件，类型为 created，且评论内容包含 "/oc"
+on:
+  issue_comment:
+    types: [created]
+
+# 权限配置（保持原始权限，确保后续步骤能写入仓库）
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  id-token: write
+
 jobs:
   opencode:
+    # 仅在满足条件时执行
     if: >-
       contains(github.event.comment.body, '/oc') &&
       (github.event.comment.author_association == 'OWNER' ||
        github.event.comment.author_association == 'MEMBER' ||
        github.event.comment.author_association == 'COLLABORATOR')
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      # 1️⃣ 检出代码库（保持默认行为，确保有写入权限）
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
-          persist-credentials: true  # ✅ 修复：确保有写入权限
-          
-      - name: Run OpenCode
-        uses: opencode/github@latest  # ✅ 修复：删除 sst/ 前缀
+          persist-credentials: true  # ✅ 关键：保持默认 true，确保后续步骤能写入仓库
+
+      # 2️⃣ 调用您自己的 API（替换为您自己的端点和参数）
+      - name: Call custom API
         env:
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-        with:
-          model: nvidia/Nemotron-3-Nano-Omni  # ✅ 修正：使用截图中的正确模型名称
+          # 将 YOUR_API_KEY_NAME 替换为您在 GitHub Secrets 中配置的密钥名称（如：NVIDIA_API_KEY）
+          API_KEY: ${{ secrets.YOUR_API_KEY_NAME }}
+        run: |
+          # 示例：使用 curl 发送 POST 请求
+          curl -X POST "https://your-api-endpoint.com/generate" \
+            -H "Authorization: Bearer $API_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "model": "nvidia/Nemotron-3-Nano-Omni",  # 根据您的 API 要求调整模型名称
+              "prompt": "${{ github.event.comment.body }}"
+            }'
