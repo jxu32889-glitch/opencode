@@ -19,9 +19,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          
       - name: Run OpenCode
         uses: sst/opencode/github@latest
         env:
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          # 强制 OpenCode 使用 OpenAI 兼容协议访问英伟达
+          OPENAI_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENAI_BASE_URL: https://integrate.api.nvidia.com/v1
+          # 如果你需要强制指定，也可以加上这个（选填）
+          OPENAI_BASE_API: https://integrate.api.nvidia.com/v1
         with:
-          model: nvidia/nemotron-3.5-super-vl-120b-a12b
+          # 关键修改：使用 openai/ 前缀，让 OpenCode 知道去调 base_url
+          model: openai/nvidia/nemotron-3.5-super-vl-120b-a12b
