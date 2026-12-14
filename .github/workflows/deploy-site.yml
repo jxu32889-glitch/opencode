@@ -1,5 +1,17 @@
-name: Deploy Site
+name: deploy-site
 
+# Deploys the opencode.ai site (services/site) to dev.opencode.ai or opencode.ai.
+#
+# - build runs repository code (bun install, services/site/script/build.ts) with
+#   no environment and no secrets. The workflow's own read-only GITHUB_TOKEN is
+#   available only here, for script/github-snapshot.ts. It uploads the Build
+#   Output with a SHA256SUMS whose digest it reports.
+# - deploy runs in the dev|production environment and mints a short-lived
+#   Cloudflare token from the token issuer. It checks out only .github/release/,
+#   verifies the artifact against that digest, installs the cf CLI pinned in
+#   .github/release/cf, and runs only .github/release/deploy-site.sh, which
+#   refuses an artifact whose config is not the pinned target in
+#   .github/release/targets/site/<stage>/.
 on:
   push:
     branches:
@@ -7,9 +19,12 @@ on:
       - production
   workflow_dispatch:
 
+concurrency:
+  group: deploy-site-${{ github.ref_name }}
+  cancel-in-progress: false
+
 permissions:
-  contents: write          # 需要写入代码库（git push、checkout 等）
-  id-token: write
+  contents: read
 
 jobs:
   site-build:
@@ -18,38 +33,26 @@ jobs:
     outputs:
       digest: ${{ steps.upload.outputs.digest }}
     steps:
-      # 1️⃣ 检出代码（保持写入权限）
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
         with:
           ref: ${{ github.sha }}
-          persist-credentials: true   # ✅ 允许后续写入操作
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-bun
 
+      # The workflow's own token, at build time only: script/github-snapshot.ts records the repo numbers and
+      # releases the site falls back to. The Worker never gets a GitHub token.
       - name: Build
         working-directory: services/site
         run: bun script/build.ts --mode ${{ github.ref_name }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      # -------------------------------------------------
-      # 5️⃣ 打包输出目录为 zip（可选但强烈推荐）
-      # -------------------------------------------------
-      - name: Create zip package
-        run: |
-          ZIP_PATH="${{ github.workspace }}/site-${{ github.ref_name }}.zip"
-          mkdir -p "$(dirname "$ZIP_PATH")"
-          zip -r -q "$ZIP_PATH" services/site/.cloudflare/output
-          echo "zip_path=$ZIP_PATH" >> $GITHUB_ENV
-
-      # -------------------------------------------------
-      # 5️⃣ Upload 打包文件
-      # -------------------------------------------------
       - id: upload
-        uses: ./.github/actions/upload
+        uses: ./.github/release/upload
         with:
           name: site-${{ github.ref_name }}
-          path: ${{ env.ZIP_PATH }}          # 使用上一步生成的 zip 文件路径
+          path: services/site/.cloudflare/output
           retention-days: 7
           include-hidden-files: true
 
@@ -59,16 +62,16 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     environment: ${{ github.ref_name }}
     permissions:
-      contents: read          # 只读，仅用于 checkout 等读取操作
+      contents: read
       id-token: write
     steps:
       - name: Check out the deploy scripts
-        uses: actions/checkout@v4
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
         with:
           ref: ${{ github.sha }}
           sparse-checkout: /.github/release/
           sparse-checkout-cone-mode: false
-          persist-credentials: true   # ✅ 允许后续可能的写入操作
+          persist-credentials: false
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -92,7 +95,8 @@ jobs:
           role-session-name: opencode-${{ github.run_id }}
           aws-region: us-east-1
 
-      # 15‑minute token for this stage, minted by the token issuer (anomalyco/secrets) from the role above.
+      # A 15-minute token for this stage, minted by the token issuer (anomalyco/secrets) from the role above.
+      # It is a step output, so only the Deploy step gets it.
       - name: Cloudflare token
         id: cloudflare-token
         run: bash .github/release/cloudflare-token.sh "$GITHUB_REF_NAME"
