@@ -106,8 +106,8 @@ jobs:
 
       - name: Configure custom API
         env:
-          OPENCODE_API_BASE_URL: ${{ vars.OPENCODE_API_BASE_URL }}
-          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL }}
+          OPENCODE_API_BASE_URL: ${{ vars.OPENCODE_API_BASE_URL || 'https://integrate.api.nvidia.com/v1' }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'qwen/qwen3-coder-480b-a35b-instruct' }}
         run: |
           node --input-type=module <<'NODE'
           import { appendFileSync, writeFileSync } from "node:fs"
@@ -139,8 +139,8 @@ jobs:
       - name: Run OpenCode task
         timeout-minutes: 45
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL }}
+          OPENCODE_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'qwen/qwen3-coder-480b-a35b-instruct' }}
           PROMPT_INPUT: ${{ inputs.prompt }}
         run: |
           node --input-type=module <<'NODE'
@@ -151,7 +151,7 @@ jobs:
           const request = dispatch
             ? process.env.PROMPT_INPUT
             : event.comment?.body?.match(/^\/oc(?:\s+([\s\S]*))?$/)?.[1]
-          if (!process.env.OPENCODE_API_KEY) throw new Error("Set the OPENCODE_API_KEY repository secret.")
+          if (!process.env.OPENCODE_API_KEY) throw new Error("Set the NVIDIA_API_KEY repository secret.")
 
           const prompt = [
             "Implement the user's repository task. Inspect relevant code, make the requested changes, and do not commit or push.",
