@@ -10,7 +10,7 @@
 | ----------------------- | -------- | ------------------------------------------------ |
 | `NVIDIA_API_KEY`        | Secret   | NVIDIA API 密钥                                  |
 | `OPENCODE_API_BASE_URL` | Variable | 可选，默认 `https://integrate.api.nvidia.com/v1` |
-| `OPENCODE_MODEL`        | Variable | 可选，默认 `qwen/qwen3-coder-480b-a35b-instruct` |
+| `OPENCODE_MODEL`        | Variable | 可选，默认 `deepseek-ai/deepseek-v4-pro`         |
 
 本 workflow 当前使用 OpenAI-compatible provider，API endpoint 必须使用 HTTPS。密钥只传给 OpenCode 执行步骤；创建 PR 的写权限只授予后续独立 job。仅仓库 OWNER、MEMBER、COLLABORATOR 可通过评论触发；来自 fork 的 PR 不执行。
 

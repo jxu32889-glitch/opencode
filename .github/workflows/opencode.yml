@@ -107,7 +107,7 @@ jobs:
       - name: Configure custom API
         env:
           OPENCODE_API_BASE_URL: ${{ vars.OPENCODE_API_BASE_URL || 'https://integrate.api.nvidia.com/v1' }}
-          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'qwen/qwen3-coder-480b-a35b-instruct' }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'deepseek-ai/deepseek-v4-pro' }}
         run: |
           node --input-type=module <<'NODE'
           import { appendFileSync, writeFileSync } from "node:fs"
@@ -140,7 +140,7 @@ jobs:
         timeout-minutes: 45
         env:
           OPENCODE_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'qwen/qwen3-coder-480b-a35b-instruct' }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL || 'deepseek-ai/deepseek-v4-pro' }}
           PROMPT_INPUT: ${{ inputs.prompt }}
         run: |
           node --input-type=module <<'NODE'
