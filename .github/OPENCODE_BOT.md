@@ -24,7 +24,9 @@
 /oc 修复登录页面在窄屏下的布局，并添加相应测试
 ```
 
-工作流会运行 `bun run check`、修改包的测试和 Linux x64 CLI 构建。完成后可在 **Actions → 对应运行 → Artifacts** 下载 `opencode-linux-x64-<run id>`，保留 30 天。若有代码改动，会另开 PR；机器人不会直接提交到目标分支。
+工作流会运行 `bun run check`、修改包的测试和 Linux x64 CLI 构建。完成后可在 **Actions → 对应运行 → Artifacts** 下载 `opencode-linux-x64-<run id>`，保留 30 天。若有代码改动，会另开 PR，并在验证和打包成功后请求 GitHub auto-merge；机器人不会直接提交到目标分支。
+
+若希望完全免人工审 PR，请在仓库 **Settings → General → Pull Requests** 启用 **Allow auto-merge**，并在 `dev` 的分支保护中保留 CI 必需检查、移除需要人工批准的规则。GitHub 会在必需检查通过后自动 squash 合并；未通过的 PR 会保持打开状态。不要移除检查作为启用自动合并的替代方案。
 
 ## 发布 GitHub Release
 

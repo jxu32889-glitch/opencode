@@ -288,3 +288,4 @@ jobs:
             --head "opencode-auto-${ISSUE_NUMBER:-task}-${RUN_ID}" \
             --title "feat: implement request ${ISSUE_NUMBER:-$RUN_ID}" \
             --body-file "$RUNNER_TEMP/pull-request.md"
+          gh pr merge --auto --squash
