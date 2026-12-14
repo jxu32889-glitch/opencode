@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Android Virtual Machine</string>
+    <string name="btn_start_virtual">启动虚拟安卓</string>
+    <string name="btn_manage_root">管理Root权限</string>
+    <string name="btn_open_store">应用商店</string>
+    <string name="app_store_title">应用商店</string>
+    <string name="permissions_title">权限管理</string>
+    <string name="virtual_ui_title">虚拟安卓界面</string>
+    <string name="loading">加载中...</string>
+    <string name="install">安装</string>
+    <string name="uninstall">卸载</string>
+    <string name="update">更新</string>
+    <string name="search">搜索</string>
+    <string name="no_results">没有找到结果</string>
+    <string name="install_success">安装成功</string>
+    <string name="install_failed">安装失败</string>
+    <string name="uninstall_success">卸载成功</string>
+    <string name="uninstall_failed">卸载失败</string>
+    <string name="permission_denied">权限被拒绝</string>
+    <string name="virtualization_not_supported">设备不支持虚拟化</string>
+    <string name="virtualization_already_running">虚拟环境已在运行</string>
+    <string name="virtualization_start_failed">启动虚拟环境失败</string>
+    <string name="virtualization_stopped">虚拟环境已停止</string>
+    <string name="root_permission_granted">Root权限已授予</string>
+    <string name="root_permission_denied">Root权限被拒绝</string>
+</resources>
