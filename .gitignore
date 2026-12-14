@@ -27,6 +27,13 @@ target
 .scripts
 .cache
 .direnv/
+android/.gradle/
+android/local.properties
+android/**/build/
+android/*.jks
+android/*.keystore
+android/app/*.jks
+android/app/*.keystore
 
 # Local dev files
 opencode-dev
