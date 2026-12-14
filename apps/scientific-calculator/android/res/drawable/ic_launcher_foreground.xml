@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Device body -->
+    <path
+        android:fillColor="#1B2433"
+        android:pathData="M34,26h40a8,8 0 0 1 8,8v40a8,8 0 0 1 -8,8h-40a8,8 0 0 1 -8,-8v-40a8,8 0 0 1 8,-8z" />
+
+    <!-- Display -->
+    <path
+        android:fillColor="#7DD3FC"
+        android:pathData="M34,36h40v12h-40z" />
+
+    <!-- Keys -->
+    <path
+        android:fillColor="#E8EDF5"
+        android:pathData="M34,56h10v8h-10zM49,56h10v8h-10zM64,56h10v8h-10zM34,68h10v8h-10zM49,68h10v8h-10z" />
+
+    <!-- Equals key -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M64,68h10v8h-10z" />
+</vector>

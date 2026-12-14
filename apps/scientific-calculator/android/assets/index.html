@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0E1116" />
+    <title>科学计算器</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overscroll-behavior: none;
+      }
+      body {
+        background: #0e1116;
+        color: #e8edf5;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+      .display {
+        flex: 0 0 auto;
+        padding: 10px 6px 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+        min-height: 0;
+      }
+      .history {
+        font-size: 13px;
+        line-height: 18px;
+        color: #6b7789;
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
+      }
+      .history::-webkit-scrollbar,
+      .expr::-webkit-scrollbar {
+        display: none;
+      }
+      .expr {
+        font-size: clamp(26px, 8.5vw, 38px);
+        font-weight: 500;
+        line-height: 1.15;
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        padding: 2px 0;
+      }
+      .expr.error {
+        color: #f87171;
+        animation: shake 0.18s ease;
+      }
+      @keyframes shake {
+        25% {
+          transform: translateX(-4px);
+        }
+        75% {
+          transform: translateX(4px);
+        }
+      }
+      .preview {
+        font-size: 14px;
+        line-height: 20px;
+        color: #7dd3fc;
+        font-variant-numeric: tabular-nums;
+        min-height: 20px;
+        max-width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      .pad {
+        flex: 1 1 auto;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: 1fr;
+        gap: 8px;
+        min-height: 0;
+      }
+      .key {
+        border: 0;
+        border-radius: 16px;
+        background: #171c24;
+        color: #e8edf5;
+        font-family: inherit;
+        font-size: clamp(16px, 5vw, 20px);
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        min-height: 0;
+        transition:
+          transform 0.06s ease,
+          background 0.12s ease;
+      }
+      .key:active {
+        transform: scale(0.96);
+        background: #222a35;
+      }
+      .key.fn {
+        background: #141a22;
+        color: #9ba7b8;
+        font-size: clamp(13px, 4.2vw, 17px);
+      }
+      .key.op {
+        background: #1b2433;
+        color: #7dd3fc;
+        font-size: clamp(18px, 5.6vw, 22px);
+      }
+      .key.danger {
+        background: #241a1f;
+        color: #fca5a5;
+      }
+      .key.accent {
+        background: linear-gradient(180deg, #2563eb, #1d4ed8);
+        color: #fff;
+        font-size: clamp(20px, 6vw, 26px);
+      }
+      .key.wide {
+        grid-column: span 2;
+      }
+      .key.tall {
+        grid-row: span 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="display">
+      <div class="history" id="history"></div>
+      <div class="expr" id="expr">0</div>
+      <div class="preview" id="preview"></div>
+    </div>
+
+    <div class="pad" id="pad">
+      <button class="key fn" data-act="deg" id="deg">DEG</button>
+      <button class="key fn" data-ins="(">(</button>
+      <button class="key fn" data-ins=")">)</button>
+      <button class="key danger" data-act="clear">C</button>
+
+      <button class="key fn" data-ins="sin(">sin</button>
+      <button class="key fn" data-ins="cos(">cos</button>
+      <button class="key fn" data-ins="tan(">tan</button>
+      <button class="key fn" data-act="back">⌫</button>
+
+      <button class="key fn" data-ins="ln(">ln</button>
+      <button class="key fn" data-ins="log(">log</button>
+      <button class="key fn" data-ins="√(">√</button>
+      <button class="key op" data-ins="÷">÷</button>
+
+      <button class="key fn" data-ins="^2">x²</button>
+      <button class="key fn" data-ins="^">xʸ</button>
+      <button class="key fn" data-ins="!">n!</button>
+      <button class="key op" data-ins="×">×</button>
+
+      <button class="key fn" data-ins="π">π</button>
+      <button class="key fn" data-ins="e">e</button>
+      <button class="key fn" data-ins="⁻¹">1/x</button>
+      <button class="key op" data-ins="−">−</button>
+
+      <button class="key num" data-ins="7">7</button>
+      <button class="key num" data-ins="8">8</button>
+      <button class="key num" data-ins="9">9</button>
+      <button class="key op" data-ins="+">+</button>
+
+      <button class="key num" data-ins="4">4</button>
+      <button class="key num" data-ins="5">5</button>
+      <button class="key num" data-ins="6">6</button>
+      <button class="key accent tall" data-act="equals">=</button>
+
+      <button class="key num" data-ins="1">1</button>
+      <button class="key num" data-ins="2">2</button>
+      <button class="key num" data-ins="3">3</button>
+
+      <button class="key num wide" data-ins="0">0</button>
+      <button class="key num" data-ins=".">.</button>
+      <button class="key fn" data-ins="%">%</button>
+    </div>
+
+    <script src="calc.js"></script>
+    <script>
+      ;(() => {
+        const Calc = globalThis.Calc
+        const exprEl = document.getElementById("expr")
+        const previewEl = document.getElementById("preview")
+        const historyEl = document.getElementById("history")
+        const degEl = document.getElementById("deg")
+
+        const OPERATORS = "+−-×÷^"
+        const POSTFIX = ["!", "%", "⁻¹"]
+        const MULTI_BACK = ["asin(", "acos(", "atan(", "sin(", "cos(", "tan(", "ln(", "log(", "√(", "⁻¹"]
+
+        const state = { expr: "", history: "", degrees: true, done: false, error: false }
+
+        function closeParentheses(text) {
+          let depth = 0
+          for (const char of text) {
+            if (char === "(") depth++
+            else if (char === ")") depth--
+          }
+          return depth > 0 ? text + ")".repeat(depth) : text
+        }
+
+        function evaluate(text) {
+          if (!text) return undefined
+          const last = text.slice(-1)
+          if (OPERATORS.includes(last) || last === "(") return undefined
+          try {
+            return Calc.evaluate(Calc.tokenize(closeParentheses(text)), state.degrees)
+          } catch {
+            return undefined
+          }
+        }
+
+        function render() {
+          exprEl.textContent = state.expr || "0"
+          exprEl.classList.toggle("error", state.error)
+          historyEl.textContent = state.history
+          const value = state.error ? undefined : evaluate(state.expr)
+          previewEl.textContent =
+            value === undefined || !Number.isFinite(value) ? "" : "= " + Calc.format(value)
+          requestAnimationFrame(() => {
+            exprEl.scrollLeft = exprEl.scrollWidth
+            historyEl.scrollLeft = historyEl.scrollWidth
+          })
+        }
+
+        function insert(text) {
+          state.error = false
+          if (state.done) {
+            const continues = OPERATORS.includes(text) || POSTFIX.includes(text) || text === ")"
+            if (!continues) state.expr = ""
+            state.done = false
+          }
+          const current = state.expr
+          if (text === ".") {
+            const tail = current.match(/[0-9.]*$/)
+            if (tail[0].includes(".")) return
+            const previous = current.slice(-1)
+            if (tail[0] === "") {
+              if (previous && !OPERATORS.includes(previous) && previous !== "(") return
+              state.expr = current + "0."
+            } else {
+              state.expr = current + "."
+            }
+            return render()
+          }
+          if (OPERATORS.includes(text)) {
+            if (current === "" && text !== "−" && text !== "-") return
+            const last = current.slice(-1)
+            if (OPERATORS.includes(last)) {
+              state.expr = current.slice(0, -1) + text
+              return render()
+            }
+            if (last === "(" && text !== "−" && text !== "-") return
+            if (last === ".") return
+          }
+          if (POSTFIX.includes(text) && current === "") return
+          state.expr = current + text
+          render()
+        }
+
+        function backspace() {
+          state.error = false
+          if (state.done) {
+            state.done = false
+            state.expr = ""
+            return render()
+          }
+          const token = MULTI_BACK.find((item) => state.expr.endsWith(item))
+          state.expr = token ? state.expr.slice(0, -token.length) : state.expr.slice(0, -1)
+          render()
+        }
+
+        function clear() {
+          state.expr = ""
+          state.history = ""
+          state.done = false
+          state.error = false
+          render()
+        }
+
+        function equals() {
+          const text = closeParentheses(state.expr)
+          if (!text) return
+          try {
+            const value = Calc.evaluate(Calc.tokenize(text), state.degrees)
+            if (!Number.isFinite(value)) throw new Error("not finite")
+            state.history = text + " ="
+            state.expr = Calc.format(value)
+            state.done = true
+            state.error = false
+          } catch {
+            state.error = true
+          }
+          render()
+        }
+
+        function toggleDegrees() {
+          state.degrees = !state.degrees
+          degEl.textContent = state.degrees ? "DEG" : "RAD"
+          state.error = false
+          render()
+        }
+
+        const actions = { clear, back: backspace, equals, deg: toggleDegrees }
+
+        document.getElementById("pad").addEventListener("click", (event) => {
+          const key = event.target.closest(".key")
+          if (!key) return
+          if (key.dataset.act) actions[key.dataset.act]()
+          else if (key.dataset.ins !== undefined) insert(key.dataset.ins)
+        })
+
+        const keyboard = {
+          "*": "×",
+          x: "×",
+          "/": "÷",
+          "-": "−",
+          ",": ".",
+        }
+
+        window.addEventListener("keydown", (event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey) return
+          const key = event.key
+          if (/^[0-9.]$/.test(key) && !event.shiftKey) return insert(key)
+          if (key === "Enter" || key === "=") {
+            event.preventDefault()
+            return equals()
+          }
+          if (key === "Backspace") {
+            event.preventDefault()
+            return backspace()
+          }
+          if (key === "Escape") return clear()
+          if (key === "Delete") return clear()
+          if ("+-*/^()%!".includes(key) && !event.shiftKey) return insert(keyboard[key] || key)
+          if (key === "x" || key === "X") return insert("×")
+        })
+
+        render()
+      })()
+    </script>
+  </body>
+</html>
