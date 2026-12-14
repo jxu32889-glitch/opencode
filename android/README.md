@@ -63,57 +63,34 @@ Install Android Studio with Android SDK Platform 36, JDK 17, and Gradle 8.13. Op
 
 The sample application ID is `dev.example.downloadcenter`. Replace it with a unique reverse-DNS ID you control before distributing a public release; keep it unchanged for updates to an already-installed build.
 
-For a signed release build, set these environment variables before Gradle:
+For a locally signed personal-use build:
 
 ```sh
-export ANDROID_KEYSTORE_PATH=/absolute/path/to/download-center-release.jks
-export ANDROID_KEYSTORE_PASSWORD='your-store-password'
-export ANDROID_KEY_ALIAS='download-center'
-export ANDROID_KEY_PASSWORD='your-key-password'
 cd android
 gradle assembleRelease
 ```
 
-The APK is written to `app/build/outputs/apk/release/app-release.apk`. Never commit the keystore or passwords. A local `assembleRelease` requires the same signing environment as CI.
+Gradle signs this release variant with its automatically generated debug keystore. The APK is written to `app/build/outputs/apk/release/app-release.apk`. This is a test/personal-use signing identity, not a production release key.
 
-## GitHub Actions signed releases
+## GitHub Actions build and public release
 
-The workflow at `.github/workflows/android-build.yml` builds a signed APK on pushes and manual runs. Pushing a semantic version tag such as `v1.0.0` additionally creates a GitHub Release and uploads the APK as `app-release.apk`. The Android `versionName` comes from the tag; the CI run number is used as `versionCode`.
+The workflow at `.github/workflows/android-build.yml` builds a signed APK on pushes and manual runs. Pushing a semantic version tag such as `v1.0.0` additionally creates a public GitHub Release and uploads `app-release.apk`. The Android `versionName` comes from the tag; the CI run number is used as `versionCode`.
 
-Create a signing key locally and keep a secure backup:
+No GitHub signing Secrets are used. Gradle signs the Release variant with the runner's automatically generated debug keystore. This allows a personal test install, but it is not suitable for Play Store or stable distribution: GitHub-hosted runners may use different debug keys across runs, so installing an update may require uninstalling the previous build first. A locally built APK may also have a different debug key from the GitHub APK.
 
-```sh
-keytool -genkeypair -v \
-  -keystore download-center-release.jks \
-  -alias download-center \
-  -keyalg RSA -keysize 3072 -validity 10000
-base64 -w 0 download-center-release.jks
-```
-
-On macOS, use `base64 < download-center-release.jks | tr -d '\n'` instead. In the GitHub repository, add these Actions repository Secrets:
-
-| Secret | Value |
-| --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | The base64 output for the keystore |
-| `ANDROID_KEYSTORE_PASSWORD` | The keystore password |
-| `ANDROID_KEY_ALIAS` | `download-center` (or the alias chosen above) |
-| `ANDROID_KEY_PASSWORD` | The key password |
-
-Then push code to run a signed build, or push a tag to build and publish:
+Push a semantic version tag to publish:
 
 ```sh
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Do not lose the keystore: Android updates must be signed with the same key. If secrets are missing, the build fails rather than producing an unsigned APK that looks like a release.
-
-No signed APK has been produced in this worktree because Gradle, Android SDK tools, and repository signing Secrets are unavailable. Also, the current `setup-android` action defaults to accepting Android SDK licenses; that automated acceptance has not been approved here. Do not trigger the workflow until the repository owner has explicitly approved the SDK license acceptance and runner setup.
+The repository is public, so the Release APK is downloadable by anyone. The Android SDK setup action accepts the SDK licenses as part of the CI setup.
 
 ## Common packaging issues
 
 - **Missing 64-bit ABI or native libraries:** this app currently has no native `.so` files. If adding native dependencies, include each required ABI (at least `arm64-v8a` for current phones) and verify the resulting APK contents.
-- **Signature mismatch:** Android will reject updates signed with a different key. Keep the release keystore backed up and never replace it casually.
+- **Signature mismatch:** Android rejects updates signed with a different key. A local debug key and a hosted runner's debug key may differ; uninstall the old APK before installing a build signed with a different debug key.
 - **APK from a custom catalog does not match its entry:** publish a correct package ID and SHA-256; the app rejects package mismatches and supplied hash mismatches.
 - **Resource conflicts:** keep resources namespaced under this app, avoid copying third-party resources into `res/`, and prefer dependency resources through Gradle.
 - **APK compatibility:** this prototype only downloads and validates APK metadata; it does not install or run the APK. ABI, split-package, signature, device-feature, and service dependencies are not tested here.

@@ -30,21 +30,9 @@ android {
         jvmTarget = "17"
     }
 
-    signingConfigs {
-        create("release") {
-            val keyStorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
-            if (keyStorePath != null) {
-                storeFile = file(keyStorePath)
-                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
-                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
-                keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
-            }
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
         }
     }
