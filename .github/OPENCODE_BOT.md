@@ -6,11 +6,11 @@
 
 在仓库 **Settings → Secrets and variables → Actions** 中配置：
 
-| 名称                    | 类型     | 内容                                                                     |
-| ----------------------- | -------- | ------------------------------------------------------------------------ |
-| `OPENCODE_API_KEY`      | Secret   | 自定义 API 密钥                                                          |
-| `OPENCODE_API_BASE_URL` | Variable | OpenAI Chat Completions 兼容 API 地址，例如 `https://api.example.com/v1` |
-| `OPENCODE_MODEL`        | Variable | 服务端使用的模型 ID，例如 `my-coder-model`                               |
+| 名称                    | 类型     | 内容                                             |
+| ----------------------- | -------- | ------------------------------------------------ |
+| `NVIDIA_API_KEY`        | Secret   | NVIDIA API 密钥                                  |
+| `OPENCODE_API_BASE_URL` | Variable | 可选，默认 `https://integrate.api.nvidia.com/v1` |
+| `OPENCODE_MODEL`        | Variable | 可选，默认 `qwen/qwen3-coder-480b-a35b-instruct` |
 
 本 workflow 当前使用 OpenAI-compatible provider，API endpoint 必须使用 HTTPS。密钥只传给 OpenCode 执行步骤；创建 PR 的写权限只授予后续独立 job。仅仓库 OWNER、MEMBER、COLLABORATOR 可通过评论触发；来自 fork 的 PR 不执行。
 
