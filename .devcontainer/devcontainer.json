@@ -1,0 +1,5 @@
+{
+  "postStartCommand": "bash .devcontainer/auto-off.sh",
+  "remoteEnv": { "AUTO_OFF_MINUTES": "30" },
+  "features": { "ghcr.io/devcontainers/features/sshd:1": { "version": "latest" } }
+}
