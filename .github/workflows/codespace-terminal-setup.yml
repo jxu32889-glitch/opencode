@@ -1,0 +1,50 @@
+name: Setup Codespace Terminal MCP
+
+on:
+  push:
+    branches:
+      - codespace-terminal-setup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rebuild Codespace and expose port 8787
+        env:
+          GH_TOKEN: ${{ secrets.CODESPACE_TOKEN }}
+        run: |
+          set -euo pipefail
+          API="https://api.github.com"
+          AUTH="Authorization: Bearer $GH_TOKEN"
+          LIST=$(curl -fsSL -H "$AUTH" -H "Accept: application/vnd.github+json" "$API/user/codespaces?per_page=100")
+          NAME=$(echo "$LIST" | jq -r '.codespaces[] | select(.repository.full_name=="jxu32889-glitch/opencode") | select(.display_name=="upgraded disco" or .display_name=="升级版迪斯科") | .name' | head -n1)
+          if [ -z "$NAME" ] || [ "$NAME" = "null" ]; then
+            echo "未找到目标 Codespace"
+            echo "$LIST" | jq -r '.codespaces[] | [.name, .display_name, .repository.full_name, .state] | @tsv'
+            exit 1
+          fi
+          echo "Codespace=$NAME"
+          echo "GH_PROMPT_DISABLED=1" >> "$GITHUB_ENV"
+          gh codespace rebuild -c "$NAME"
+          for i in $(seq 1 60); do
+            STATE=$(curl -fsSL -H "$AUTH" -H "Accept: application/vnd.github+json" "$API/user/codespaces/$NAME" | jq -r '.state')
+            echo "第 $i 次状态检查：$STATE"
+            if [ "$STATE" = "Available" ]; then break; fi
+            sleep 5
+          done
+          if [ "$STATE" != "Available" ]; then
+            echo "Codespace 未在等待时间内变为 Available，最后状态：$STATE"
+            exit 1
+          fi
+          for i in $(seq 1 30); do
+            PORTS=$(gh codespace ports -c "$NAME" 2>&1 || true)
+            echo "$PORTS"
+            if echo "$PORTS" | grep -q '8787'; then break; fi
+            sleep 5
+          done
+          gh codespace ports visibility 8787:public -c "$NAME"
+          echo "MCP_URL=https://$NAME-8787.app.github.dev/mcp"
