@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -36,8 +38,10 @@ class MainActivity : Activity() {
     private val executor = Executors.newCachedThreadPool()
     private val preferences by lazy { getSharedPreferences("download-center", MODE_PRIVATE) }
     private lateinit var source: EditText
+    private lateinit var filter: EditText
     private lateinit var content: LinearLayout
     private lateinit var status: TextView
+    private var allApps: List<CatalogApp> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,6 +84,16 @@ class MainActivity : Activity() {
             setText(preferences.getString("catalog_url", DEFAULT_CATALOG))
         }
         root.addView(source, matchWidth())
+        filter = EditText(this).apply {
+            hint = "Filter apps by name or package"
+            setSingleLine(true)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) { renderApps(s?.toString().orEmpty()) }
+            })
+        }
+        root.addView(filter, matchWidth())
         root.addView(Button(this).apply {
             text = "Load catalog"
             setOnClickListener {
@@ -112,9 +126,8 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 result.onSuccess { apps ->
-                    content.removeAllViews()
-                    apps.forEach(::addApp)
-                    showMessage("${apps.size} apps available")
+                    allApps = apps
+                    renderApps(filter.text.toString())
                 }.onFailure { error ->
                     showMessage(error.message ?: "Could not load catalog.")
                 }
@@ -182,6 +195,22 @@ class MainActivity : Activity() {
             "Repository file URL is outside the configured HTTPS host."
         }
         return resolved.toString()
+    }
+
+    private fun renderApps(query: String) {
+        val needle = query.trim()
+        val apps = if (needle.isEmpty()) allApps else allApps.filter { app ->
+            app.name.contains(needle, ignoreCase = true) ||
+                app.packageName.contains(needle, ignoreCase = true) ||
+                app.version.contains(needle, ignoreCase = true)
+        }
+        content.removeAllViews()
+        apps.forEach(::addApp)
+        when {
+            allApps.isEmpty() -> showMessage("No apps available")
+            apps.isEmpty() -> showMessage("No matching apps")
+            else -> showMessage("${apps.size} of ${allApps.size} apps shown")
+        }
     }
 
     private fun addApp(app: CatalogApp) {
