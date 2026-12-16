@@ -8,6 +8,6 @@
       "onAutoForward": "notify"
     }
   },
-  "postStartCommand": "pgrep -f '^[^ ]*python3 [^ ]*[t]erminal_mcp[.]py$' >/dev/null || (nohup python3 ${containerWorkspaceFolder}/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &)",
-  "postAttachCommand": "pgrep -f '^[^ ]*python3 [^ ]*[t]erminal_mcp[.]py$' >/dev/null || (nohup python3 ${containerWorkspaceFolder}/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &)"
+  "postStartCommand": "sh ${containerWorkspaceFolder}/.codespace/start_terminal_mcp.sh",
+  "postAttachCommand": "sh ${containerWorkspaceFolder}/.codespace/start_terminal_mcp.sh"
 }
