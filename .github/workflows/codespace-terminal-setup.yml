@@ -1,4 +1,4 @@
-name: Setup Codespace Terminal MCP
+name: Expose Codespace Terminal MCP
 
 on:
   push:
@@ -10,12 +10,13 @@ permissions:
   contents: read
 
 jobs:
-  setup:
+  expose:
     runs-on: ubuntu-latest
     steps:
-      - name: Rebuild Codespace and expose port 8787
+      - name: Wait for Codespace and expose port 8787
         env:
           GH_TOKEN: ${{ secrets.CODESPACE_TOKEN }}
+          GH_PROMPT_DISABLED: "1"
         run: |
           set -euo pipefail
           API="https://api.github.com"
@@ -28,8 +29,6 @@ jobs:
             exit 1
           fi
           echo "Codespace=$NAME"
-          echo "GH_PROMPT_DISABLED=1" >> "$GITHUB_ENV"
-          gh codespace rebuild -c "$NAME"
           for i in $(seq 1 60); do
             STATE=$(curl -fsSL -H "$AUTH" -H "Accept: application/vnd.github+json" "$API/user/codespaces/$NAME" | jq -r '.state')
             echo "第 $i 次状态检查：$STATE"
@@ -37,14 +36,20 @@ jobs:
             sleep 5
           done
           if [ "$STATE" != "Available" ]; then
-            echo "Codespace 未在等待时间内变为 Available，最后状态：$STATE"
+            echo "Codespace 未变为 Available，最后状态：$STATE"
             exit 1
           fi
+          PORTS=""
           for i in $(seq 1 30); do
             PORTS=$(gh codespace ports -c "$NAME" 2>&1 || true)
+            echo "端口列表（第 $i 次）："
             echo "$PORTS"
             if echo "$PORTS" | grep -q '8787'; then break; fi
             sleep 5
           done
+          if ! echo "$PORTS" | grep -q '8787'; then
+            echo "未发现 8787 端口，请检查 devcontainer 是否生效和 postStartCommand 日志"
+            exit 1
+          fi
           gh codespace ports visibility 8787:public -c "$NAME"
           echo "MCP_URL=https://$NAME-8787.app.github.dev/mcp"
