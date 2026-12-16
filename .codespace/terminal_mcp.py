@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = "0.0.0.0"
@@ -12,7 +13,7 @@ TOKEN = os.environ.get("TERMINAL_MCP_TOKEN", "")
 MAX_OUTPUT = 20000
 
 if not TOKEN:
-    print("TERMINAL_MCP_TOKEN is required", file=sys.stderr)
+    print("TERMINAL_MCP_TOKEN is required", file=sys.stderr, flush=True)
     sys.exit(1)
 
 
@@ -119,6 +120,26 @@ def delete_path(args):
     return {"path": path, "deleted": True}
 
 
+def publish_port():
+    codespace = os.environ.get("CODESPACE_NAME")
+    gh = shutil.which("gh")
+    if not codespace or not gh:
+        print("Port publish skipped: missing CODESPACE_NAME or gh", flush=True)
+        return
+    try:
+        result = subprocess.run(
+            [gh, "codespace", "ports", "visibility", "8787:public", "-c", codespace],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout or "").strip()
+            print("Port publish failed (ignored): " + detail, flush=True)
+    except Exception as exc:
+        print("Port publish error (ignored): %s" % exc, flush=True)
+
+
 TOOLS = [
     {
         "name": "exec_command",
@@ -146,10 +167,7 @@ TOOLS = [
         "description": "读取文本文件",
         "inputSchema": {
             "type": "object",
-            "properties": {
-                "path": {"type": "string"},
-                "max_bytes": {"type": "number", "default": 20000},
-            },
+            "properties": {"path": {"type": "string"}, "max_bytes": {"type": "number", "default": 20000}},
             "required": ["path"],
         },
     },
@@ -158,10 +176,7 @@ TOOLS = [
         "description": "写入文本文件",
         "inputSchema": {
             "type": "object",
-            "properties": {
-                "path": {"type": "string"},
-                "content": {"type": "string"},
-            },
+            "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
             "required": ["path", "content"],
         },
     },
@@ -296,4 +311,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print("Codespace Terminal MCP listening on %s:%s" % (HOST, PORT), flush=True)
+    threading.Thread(target=publish_port, daemon=True).start()
     server.serve_forever()
