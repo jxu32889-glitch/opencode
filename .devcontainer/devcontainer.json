@@ -1,0 +1,12 @@
+{
+  "name": "Codespace Terminal MCP",
+  "image": "mcr.microsoft.com/devcontainers/universal:2-linux",
+  "forwardPorts": [8787],
+  "portsAttributes": {
+    "8787": {
+      "label": "terminal-mcp",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "nohup python3 ${containerWorkspaceFolder}/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &"
+}
