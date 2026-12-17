@@ -3,10 +3,15 @@ package com.example.astronomycalculator
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import com.example.astronomycalculator.databinding.ActivityMainBinding
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 class MainActivity : AppCompatActivity() {
     
     private lateinit var binding: ActivityMainBinding
+    private var currentExpression = ""
+    private var currentResult = BigDecimal.ZERO
+    private var calculatorMode = CalculatorMode.BASIC
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,12 +50,18 @@ class MainActivity : AppCompatActivity() {
         binding.btnMultiply.setOnClickListener { appendOperator("*") }
         binding.btnDivide.setOnClickListener { appendOperator("/") }
         binding.btnPower.setOnClickListener { appendOperator("^") }
+        
+        // 科学计算按钮
         binding.btnSqrt.setOnClickListener { appendFunction("sqrt(") }
         binding.btnLog.setOnClickListener { appendFunction("log10(") }
         binding.btnLn.setOnClickListener { appendFunction("ln(") }
-        binding.btnSin.setOnClickListener { appendFunction("sin(") }
-        binding.btnCos.setOnClickListener { appendFunction("cos(") }
-        binding.btnTan.setOnClickListener { appendFunction("tan(") }
+        binding.btnTrigFunctions.setOnClickListener { showTrigFunctions() }
+        
+        // 天文学计算按钮
+        binding.btnRaDec.setOnClickListener { showRaDecCalculator() }
+        binding.btnJd.setOnClickListener { showJulianDayCalculator() }
+        binding.btnAu.setOnClickListener { showAUConverter() }
+        binding.btnLy.setOnClickListener { showLightYearConverter() }
         
         // 模式切换按钮
         binding.btnBasicMode.setOnClickListener { switchToBasicMode() }
@@ -61,9 +72,12 @@ class MainActivity : AppCompatActivity() {
     private fun setupCalculator() {
         // 初始化计算器状态
         clearCalculator()
+        switchToBasicMode()
     }
     
     private fun clearCalculator() {
+        currentExpression = ""
+        currentResult = BigDecimal.ZERO
         binding.tvExpression.text = ""
         binding.tvResult.text = "0"
     }
@@ -72,18 +86,21 @@ class MainActivity : AppCompatActivity() {
         val currentText = binding.tvExpression.text.toString()
         val newText = if (currentText == "0" && number != ".") number else currentText + number
         binding.tvExpression.text = newText
+        currentExpression = newText
     }
     
     private fun appendOperator(operator: String) {
         val currentText = binding.tvExpression.text.toString()
         if (currentText.isNotEmpty() && currentText.last() !in "+-*/^".toSet()) {
             binding.tvExpression.text = currentText + operator
+            currentExpression = currentText + operator
         }
     }
     
     private fun appendFunction(function: String) {
         val currentText = binding.tvExpression.text.toString()
         binding.tvExpression.text = currentText + function
+        currentExpression = currentText + function
     }
     
     private fun backspace() {
@@ -91,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         if (currentText.isNotEmpty()) {
             val newText = currentText.dropLast(1)
             binding.tvExpression.text = newText.ifEmpty { "0" }
+            currentExpression = newText.ifEmpty { "" }
         }
     }
     
@@ -100,6 +118,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val result = calculateExpression(expression)
                 binding.tvResult.text = result.toString()
+                currentResult = result
                 
                 // 保存到历史记录
                 saveToHistory(expression, result.toString())
@@ -109,7 +128,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
     
-    private fun calculateExpression(expression: String): String {
+    private fun calculateExpression(expression: String): BigDecimal {
         // 使用高精度计算引擎
         val calculator = CalculatorEngine()
         return calculator.evaluate(expression)
@@ -121,7 +140,7 @@ class MainActivity : AppCompatActivity() {
             expression = expression,
             result = result,
             timestamp = System.currentTimeMillis(),
-            type = CalculatorType.BASIC
+            type = calculatorMode
         )
         
         // 这里可以实现历史记录保存逻辑
@@ -129,7 +148,7 @@ class MainActivity : AppCompatActivity() {
     }
     
     private fun switchToBasicMode() {
-        // 切换到基础计算模式
+        calculatorMode = CalculatorMode.BASIC
         binding.btnBasicMode.isSelected = true
         binding.btnScientificMode.isSelected = false
         binding.btnAstronomyMode.isSelected = false
@@ -139,7 +158,7 @@ class MainActivity : AppCompatActivity() {
     }
     
     private fun switchToScientificMode() {
-        // 切换到科学计算模式
+        calculatorMode = CalculatorMode.SCIENTIFIC
         binding.btnBasicMode.isSelected = false
         binding.btnScientificMode.isSelected = true
         binding.btnAstronomyMode.isSelected = false
@@ -149,7 +168,7 @@ class MainActivity : AppCompatActivity() {
     }
     
     private fun switchToAstronomyMode() {
-        // 切换到天文学计算模式
+        calculatorMode = CalculatorMode.ASTRONOMY
         binding.btnBasicMode.isSelected = false
         binding.btnScientificMode.isSelected = false
         binding.btnAstronomyMode.isSelected = true
@@ -162,20 +181,60 @@ class MainActivity : AppCompatActivity() {
         // 显示基础计算按钮，隐藏高级按钮
         binding.btnScientificLayout.visibility = android.view.View.GONE
         binding.btnAstronomyLayout.visibility = android.view.View.GONE
-        binding.btnBasicLayout.visibility = android.view.View.VISIBLE
     }
     
     private fun updateUIForScientificMode() {
         // 显示科学计算按钮
         binding.btnScientificLayout.visibility = android.view.View.VISIBLE
         binding.btnAstronomyLayout.visibility = android.view.View.GONE
-        binding.btnBasicLayout.visibility = android.view.View.VISIBLE
     }
     
     private fun updateUIForAstronomyMode() {
         // 显示天文学计算按钮
         binding.btnScientificLayout.visibility = android.view.View.GONE
         binding.btnAstronomyLayout.visibility = android.view.View.VISIBLE
-        binding.btnBasicLayout.visibility = android.view.View.VISIBLE
     }
+    
+    private fun showTrigFunctions() {
+        // 显示三角函数选择对话框
+        binding.tvExpression.text = binding.tvExpression.text.toString() + "sin("
+        currentExpression = binding.tvExpression.text.toString()
+    }
+    
+    private fun showRaDecCalculator() {
+        // 显示赤经/赤纬计算器
+        binding.tvExpression.text = "赤经/赤纬计算"
+        binding.tvResult.text = "功能开发中..."
+    }
+    
+    private fun showJulianDayCalculator() {
+        // 显示儒略日计算器
+        binding.tvExpression.text = "儒略日计算"
+        binding.tvResult.text = "功能开发中..."
+    }
+    
+    private fun showAUConverter() {
+        // 显示天文单位转换器
+        binding.tvExpression.text = "天文单位转换"
+        binding.tvResult.text = "功能开发中..."
+    }
+    
+    private fun showLightYearConverter() {
+        // 显示光年转换器
+        binding.tvExpression.text = "光年转换"
+        binding.tvResult.text = "功能开发中..."
+    }
+    
+    // 计算器模式枚举
+    enum class CalculatorMode {
+        BASIC, SCIENTIFIC, ASTRONOMY
+    }
+    
+    // 历史记录数据类
+    data class HistoryItem(
+        val expression: String,
+        val result: String,
+        val timestamp: Long,
+        val type: CalculatorMode
+    )
 }
