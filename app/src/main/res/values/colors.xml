@@ -1,5 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 暗色主题背景色 -->
+    <color name="dark_background">#1a1a1a</color>
+    <color name="card_background">#2d2d2d</color>
+    <color name="surface_background">#333333</color>
+    
+    <!-- 文本颜色 -->
+    <color name="result_text">#ffffff</color>
+    <color name="expression_text">#cccccc</color>
+    <color name="button_text">#ffffff</color>
+    <color name="operator_text">#4fc3f7</color>
+    <color name="function_text">#81c784</color>
+    <color name="equals_text">#ffffff</color>
+    <color name="mode_button_text">#ffffff</color>
+    
+    <!-- 按钮颜色 -->
+    <color name="button_normal">#424242</color>
+    <color name="button_pressed">#616161</color>
+    <color name="button_disabled">#1f1f1f</color>
+    
+    <!-- 运算符按钮颜色 -->
+    <color name="operator_normal">#1976d2</color>
+    <color name="operator_pressed">#2196f3</color>
+    
+    <!-- 功能按钮颜色 -->
+    <color name="function_normal">#388e3c</color>
+    <color name="function_pressed">#4caf50</color>
+    
+    <!-- 等号按钮颜色 -->
+    <color name="equals_normal">#d32f2f</color>
+    <color name="equals_pressed">#f44336</color>
+    
+    <!-- 模式按钮颜色 -->
+    <color name="mode_normal">#7b1fa2</color>
+    <color name="mode_pressed">#9c27b0</color>
+    
+    <!-- 选中状态颜色 -->
+    <color name="selected_mode">#9c27b0</color>
+    
+    <!-- 分隔线颜色 -->
+    <color name="divider_color">#424242</color>
+    
+    <!-- 错误提示颜色 -->
+    <color name="error_color">#ff5252</color>
+    
+    <!-- 信息提示颜色 -->
+    <color name="info_color">#2196f3</color>
+    
+    <!-- 成功提示颜色 -->
+    <color name="success_color">#4caf50</color>
+    
+    <!-- 警告提示颜色 -->
+    <color name="warning_color">#ff9800</color>
+    
+    <!-- 兼容性颜色 -->
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>
     <color name="purple_700">#FF3700B3</color>
