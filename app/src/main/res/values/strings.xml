@@ -1,26 +1,130 @@
 <resources>
-    <string name="app_name">Android Virtual Machine</string>
-    <string name="btn_start_virtual">启动虚拟安卓</string>
-    <string name="btn_manage_root">管理Root权限</string>
-    <string name="btn_open_store">应用商店</string>
-    <string name="app_store_title">应用商店</string>
-    <string name="permissions_title">权限管理</string>
-    <string name="virtual_ui_title">虚拟安卓界面</string>
-    <string name="loading">加载中...</string>
-    <string name="install">安装</string>
-    <string name="uninstall">卸载</string>
-    <string name="update">更新</string>
-    <string name="search">搜索</string>
-    <string name="no_results">没有找到结果</string>
-    <string name="install_success">安装成功</string>
-    <string name="install_failed">安装失败</string>
-    <string name="uninstall_success">卸载成功</string>
-    <string name="uninstall_failed">卸载失败</string>
-    <string name="permission_denied">权限被拒绝</string>
-    <string name="virtualization_not_supported">设备不支持虚拟化</string>
-    <string name="virtualization_already_running">虚拟环境已在运行</string>
-    <string name="virtualization_start_failed">启动虚拟环境失败</string>
-    <string name="virtualization_stopped">虚拟环境已停止</string>
-    <string name="root_permission_granted">Root权限已授予</string>
-    <string name="root_permission_denied">Root权限被拒绝</string>
+    <string name="app_name">天文学计算器</string>
+    
+    <!-- 主界面相关 -->
+    <string name="title_calculator">计算器</string>
+    <string name="title_history">历史记录</string>
+    <string name="title_settings">设置</string>
+    <string name="title_graph">函数图像</string>
+    
+    <!-- 计算器按钮 -->
+    <string name="btn_clear">清除</string>
+    <string name="btn_backspace">退格</string>
+    <string name="btn_equals">等于</string>
+    <string name="btn_decimal">小数点</string>
+    
+    <!-- 数字按钮 -->
+    <string name="btn_0">0</string>
+    <string name="btn_1">1</string>
+    <string name="btn_2">2</string>
+    <string name="btn_3">3</string>
+    <string name="btn_4">4</string>
+    <string name="btn_5">5</string>
+    <string name="btn_6">6</string>
+    <string name="btn_7">7</string>
+    <string name="btn_8">8</string>
+    <string name="btn_9">9</string>
+    
+    <!-- 运算符 -->
+    <string name="btn_add">加</string>
+    <string name="btn_subtract">减</string>
+    <string name="btn_multiply">乘</string>
+    <string name="btn_divide">除</string>
+    <string name="btn_power">幂</string>
+    
+    <!-- 科学计算 -->
+    <string name="btn_sqrt">平方根</string>
+    <string name="btn_log">常用对数</string>
+    <string name="btn_ln">自然对数</string>
+    <string name="btn_trig_functions">三角函数</string>
+    
+    <!-- 天文学计算 -->
+    <string name="btn_ra_dec">赤经/赤纬</string>
+    <string name="btn_jd">儒略日</string>
+    <string name="btn_au">天文单位</string>
+    <string name="btn_ly">光年</string>
+    
+    <!-- 模式切换 -->
+    <string name="mode_basic">基础模式</string>
+    <string name="mode_scientific">科学模式</string>
+    <string name="mode_astronomy">天文模式</string>
+    
+    <!-- 历史记录 -->
+    <string name="history_empty">暂无历史记录</string>
+    <string name="history_clear">清除历史</string>
+    <string name="history_item">计算 %1$s = %2$s</string>
+    
+    <!-- 设置 -->
+    <string name="settings_precision">计算精度</string>
+    <string name="settings_theme">主题设置</string>
+    <string name="settings_dark_theme">暗色主题</string>
+    <string name="settings_history">保存历史记录</string>
+    <string name="settings_vibration">按键震动</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_precision_low">低精度</string>
+    <string name="settings_precision_medium">中精度</string>
+    <string name="settings_precision_high">高精度</string>
+    <string name="settings_precision_ultra">超高精度</string>
+    
+    <!-- 错误信息 -->
+    <string name="error_division_by_zero">除数不能为零</string>
+    <string name="error_invalid_expression">无效的表达式</string>
+    <string name="error_overflow">数值溢出</string>
+    <string name="error_timeout">计算超时</string>
+    
+    <!-- 信息提示 -->
+    <string name="info_calculation">计算中...</string>
+    <string name="info_result">计算结果</string>
+    <string name="info_copied">已复制到剪贴板</string>
+    
+    <!-- 关于 -->
+    <string name="about_title">关于天文学计算器</string>
+    <string name="about_version">版本 1.0</string>
+    <string name="about_description">天文学级精确的科学计算器，提供高精度的数学计算功能，适用于天文观测、天体物理计算等专业领域。</string>
+    <string name="about_features">主要功能：\n• 高精度计算（128位精度）\n• 科学计算（三角函数、对数等）\n• 天文学计算（坐标转换、天文单位等）\n• 函数图像绘制</string>
+    <string name="about_author">开发者：天文计算器团队</string>
+    <string name="about_email">support@astronomycalculator.com</string>
+    <string name="about_website">www.astronomycalculator.com</string>
+    
+    <!-- 天文学计算相关 -->
+    <string name="astronomy_ra">赤经 (小时)</string>
+    <string name="astronomy_dec">赤纬 (度)</string>
+    <string name="astronomy_longitude">经度 (度)</string>
+    <string name="astronomy_latitude">纬度 (度)</string>
+    <string name="astronomy_date">日期</string>
+    <string name="astronomy_time">时间</string>
+    <string name="astronomy_julian_day">儒略日</string>
+    <string name="astronomy_sidereal_time">恒星时</string>
+    <string name="astronomy_azimuth">方位角</string>
+    <string name="astronomy_altitude">高度角</string>
+    
+    <!-- 单位转换 -->
+    <string name="unit_au">天文单位 (AU)</string>
+    <string name="unit_ly">光年 (ly)</string>
+    <string name="unit_pc">秒差距 (pc)</string>
+    <string name="unit_km">千米 (km)</string>
+    <string name="unit_m">米 (m)</string>
+    
+    <!-- 坐标系统 -->
+    <string name="coord_equatorial">赤道坐标</string>
+    <string name="coord_ecliptic">黄道坐标</string>
+    <string name="coord_horizontal">地平坐标</string>
+    
+    <!-- 天体 -->
+    <string name="sun">太阳</string>
+    <string name="moon">月球</string>
+    <string name="mercury">水星</string>
+    <string name="venus">金星</string>
+    <string name="earth">地球</string>
+    <string name="mars">火星</string>
+    <string name="jupiter">木星</string>
+    <string name="saturn">土星</string>
+    <string name="uranus">天王星</string>
+    <string name="neptune">海王星</string>
+    
+    <!-- 提示信息 -->
+    <string name="tip_precision">高精度模式可能会影响计算速度</string>
+    <string name="tip_history">长按计算结果可保存到历史记录</string>
+    <string name="tip_units">天文单位：1 AU = 149,597,870.7 km</string>
+    <string name="tip_coordinates">赤经范围：0-24小时，赤纬范围：-90°到+90°</string>
 </resources>
