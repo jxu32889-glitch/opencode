@@ -30,30 +30,16 @@
 AstronomyCalculator/
 ├── app/src/main/java/com/example/astronomycalculator/
 │   ├── MainActivity.kt                 # 主界面
-│   ├── calculator/
-│   │   ├── CalculatorEngine.kt        # 计算引擎
-│   │   ├── AstronomyCalculator.kt      # 天文学计算器
-│   │   ├── ScientificCalculator.kt     # 科学计算器
-│   │   └── PrecisionManager.kt        # 精度管理器
-│   ├── models/
-│   │   ├── AstronomicalData.kt        # 天文数据模型
-│   │   ├── CoordinateSystem.kt        # 坐标系统
-│   │   └── CelestialBody.kt           # 天体对象
-│   ├── ui/
-│   │   ├── CalculatorUI.kt           # 计算器界面
-│   │   ├── DisplayManager.kt          # 显示管理器
-│   │   └── ThemeManager.kt             # 主题管理器
-│   └── utils/
-│       ├── MathUtils.kt               # 数学工具函数
-│       ├── AstronomyUtils.kt          # 天文学工具函数
-│       └── FormatUtils.kt             # 格式化工具
+│   ├── CalculatorEngine.kt            # 高精度计算引擎
+│   ├── AstronomyCalculator.kt        # 天文学计算器
+│   └── CalculatorEngineTest.kt        # 计算器测试
 ├── app/src/main/res/
 │   ├── layout/          # 布局文件
 │   ├── values/          # 值资源
 │   └── drawable/        # 图标资源
-├── build.gradle                          # 项目构建配置
-├── settings.gradle                       # 项目设置
-├── gradle.properties                     # Gradle属性
+├── app/build.gradle     # 项目构建配置
+├── settings.gradle      # 项目设置
+├── build-astronomy-calculator.sh    # 构建脚本
 └── README.md                            # 项目说明
 ```
 
@@ -72,8 +58,8 @@ AstronomyCalculator/
 #### 方法2: 使用命令行
 ```bash
 # Linux/macOS
-./gradlew assembleDebug  # 构建APK
-adb install app/build/outputs/apk/debug/app-debug.apk  # 安装到设备
+chmod +x build-astronomy-calculator.sh
+./build-astronomy-calculator.sh
 
 # Windows
 gradlew.bat assembleDebug  # 构建APK
@@ -84,7 +70,7 @@ adb install app\build\outputs\apk\debug\app-debug.apk  # 安装到设备
 
 1. **启动应用**
    - 打开应用后显示主计算器界面
-   - 可以切换基础计算和科学计算模式
+   - 可以切换基础计算、科学计算和天文计算模式
 
 2. **基础计算**
    - 支持基本四则运算
@@ -101,11 +87,12 @@ adb install app\build\outputs\apk\debug\app-debug.apk  # 安装到设备
    - 坐标系统转换
    - 天体位置计算
    - 天文单位转换
-   - 天文时间计算
+   - 儒略日计算
+   - 恒星时计算
 
 ## 🔧 核心功能
 
-### 高精度计算
+### 高精度计算引擎
 ```kotlin
 // 使用BigDecimal实现高精度计算
 val result = PrecisionManager.calculate("2.7182818284590452353602874713527", 
@@ -121,23 +108,30 @@ val ecliptic = CoordinateSystem.equatorialToEcliptic(equatorial)
 
 // 天体位置计算
 val jupiterPosition = CelestialBody.calculatePosition(CelestialBody.JUPITER, date)
+
+// 天文单位转换
+val lightYear = AstronomyCalculator.auToLightYear(BigDecimal("1.0"))
 ```
 
-### 科学计算
-```kotlin
-// 复数运算
-val complex1 = Complex(real = 3.0, imaginary = 4.0)
-val complex2 = Complex(real = 1.0, imaginary = 2.0)
-val result = complex1.multiply(complex2)
+### 坐标系统
 
-// 矩阵运算
-val matrix = Matrix(arrayOf(
-    arrayOf(1.0, 2.0, 3.0),
-    arrayOf(4.0, 5.0, 6.0),
-    arrayOf(7.0, 8.0, 9.0)
-))
-val determinant = matrix.determinant()
-```
+#### 赤道坐标 (Equatorial)
+- 赤经 (Right Ascension)：0-24小时
+- 赤纬 (Declination)：-90°到+90°
+
+#### 黄道坐标 (Ecliptic)
+- 黄经 (Ecliptic Longitude)：0-360°
+- 黄纬 (Ecliptic Latitude)：-90°到+90°
+
+#### 地平坐标 (Horizontal)
+- 方位角 (Azimuth)：0-360°
+- 高度角 (Altitude)：-90°到+90°
+
+### 天文单位
+
+- **天文单位 (AU)**：149,597,870.7 km
+- **光年 (ly)**：9,460,730,472,580.8 km
+- **秒差距 (pc)**：30,856,775,814,913,672.8 m
 
 ## ⚠️ 重要注意事项
 
@@ -205,6 +199,25 @@ val determinant = matrix.determinant()
    - 响应式布局
    - 暗色主题优化
 
+## 🧪 测试
+
+### 运行单元测试
+```bash
+./gradlew test
+```
+
+### 运行Android测试
+```bash
+./gradlew connectedAndroidTest
+```
+
+### 测试覆盖率
+项目包含完整的单元测试和Android测试，覆盖所有核心功能：
+- 计算引擎测试
+- 天文学计算测试
+- UI功能测试
+- 错误处理测试
+
 ## 📄 许可证
 
 MIT License - 详见 LICENSE 文件
@@ -220,3 +233,9 @@ MIT License - 详见 LICENSE 文件
 ## 🚨 免责声明
 
 本应用仅供学习和研究使用。计算结果仅供参考，重要计算请使用专业天文软件验证。
+
+## 📄 详细文档
+
+更多详细的使用指南和技术文档，请参考：
+- [ASTRONOMY_CALCULATOR_GUIDE.md](ASTRONOMY_CALCULATOR_GUIDE.md) - 详细使用指南
+- [CONTRIBUTING.md](CONTRIBUTING.md) - 贡献指南
