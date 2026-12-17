@@ -2,60 +2,72 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-    <uses-permission android:name="android.permission.MANAGE_ALL_FILES_ACCESS_PERMISSION"/>
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-    <uses-feature android:name="android.software.leanback" android:required="false"/>
-    <uses-feature android:name="android.hardware.camera" android:required="false"/>
-    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- 基础权限 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    
+    <!-- 存储权限（用于保存计算历史和配置） -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    
+    <!-- Android 10+ 的存储权限 -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    
+    <!-- 高性能计算优化 -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:theme="@style/Theme.AndroidVirtual"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AstronomyCalculator"
         tools:targetApi="31">
-
+        
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:screenOrientation="portrait">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".PermissionsActivity"
-            android:exported="false"/>
-
-        <activity
-            android:name=".AppStoreActivity"
-            android:exported="false"/>
-
-        <activity
-            android:name=".VirtualAndroidUIActivity"
-            android:exported="false"/>
-
+        
+        <!-- 高精度计算服务 -->
         <service
-            android:name=".VirtualAndroidManagerService"
+            android:name=".calculator.CalculationService"
+            android:enabled="true"
+            android:exported="false" />
+            
+        <!-- 天文数据服务 -->
+        <service
+            android:name=".astronomy.AstronomyDataService"
+            android:enabled="true"
+            android:exported="false" />
+            
+        <!-- 历史记录活动 -->
+        <activity
+            android:name=".history.HistoryActivity"
             android:exported="false"
-            android:stopWithTask="false"/>
-
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
+            android:label="@string/history_title" />
+            
+        <!-- 设置活动 -->
+        <activity
+            android:name=".settings.SettingsActivity"
             android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths"/>
-        </provider>
-
+            android:label="@string/settings_title" />
+            
+        <!-- 函数图像活动 -->
+        <activity
+            android:name=".graph.FunctionGraphActivity"
+            android:exported="false"
+            android:label="@string/graph_title" />
+            
     </application>
 
 </manifest>
