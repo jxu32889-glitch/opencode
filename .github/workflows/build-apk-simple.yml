@@ -3,8 +3,14 @@ name: Build APK (Simple)
 on:
   push:
     branches: [ main, dev ]
+    paths-ignore:
+      - 'vpnapp/**'
+      - '.github/workflows/build-vpn-apk.yml'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - 'vpnapp/**'
+      - '.github/workflows/build-vpn-apk.yml'
 
 jobs:
   build:
