@@ -51,35 +51,35 @@ jobs:
         run: |
           set -uo pipefail
           SCRIPT_B64=$(base64 -w0 <<'REMOTE_EOF'
-set -u
-cd /workspaces/opencode 2>/dev/null || { echo NO_WORKSPACE; exit 0; }
-echo '== workspace =='
-ls -la /workspaces/opencode || true
-ls -la /workspaces/opencode/.codespace 2>&1 || true
-ls -la /workspaces/opencode/.devcontainer 2>&1 || true
-echo '== proc before =='
-ps -eo pid,lstart,cmd | grep '[t]erminal_mcp.py' || echo NO_PROC
-mkdir -p /workspaces/opencode/.codespace
-for f in terminal_mcp.py start_all.sh start_terminal_mcp.sh start_openclaw.sh start_opencode.sh start_tailscale_socat.sh; do
-  if [ ! -s "/workspaces/opencode/.codespace/$f" ]; then
-    curl -fsSL "https://raw.githubusercontent.com/jxu32889-glitch/opencode/main/.codespace/$f" -o "/workspaces/opencode/.codespace/$f" && echo "RESTORED $f" || echo "FAILED_RESTORE $f"
-  fi
-done
-chmod +x /workspaces/opencode/.codespace/*.sh 2>/dev/null || true
-pgrep -f '^[^ ]*python3 [^ ]*[.]codespace/terminal_mcp[.]py$' >/dev/null || (nohup python3 /workspaces/opencode/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &)
-sleep 2
-echo '== proc after =='
-ps -eo pid,lstart,cmd | grep '[t]terminal_mcp.py' || echo STILL_NO_PROC
-curl -s -o /dev/null -w 'LOCAL_HTTP=%{http_code}\n' http://127.0.0.1:8787/mcp || true
-if [ -n "${TERMINAL_MCP_TOKEN:-}" ]; then echo TOKEN_ENV_PRESENT=yes; else echo TOKEN_ENV_MISSING; fi
-echo '== log tail =='
-tail -30 /tmp/codespace-terminal-mcp.log 2>/dev/null || echo NO_LOG
-REMOTE_EOF
-)
+          set -u
+          cd /workspaces/opencode 2>/dev/null || { echo NO_WORKSPACE; exit 0; }
+          echo '== workspace =='
+          ls -la /workspaces/opencode || true
+          ls -la /workspaces/opencode/.codespace 2>&1 || true
+          ls -la /workspaces/opencode/.devcontainer 2>&1 || true
+          echo '== proc before =='
+          ps -eo pid,lstart,cmd | grep '[t]erminal_mcp.py' || echo NO_PROC
+          mkdir -p /workspaces/opencode/.codespace
+          for f in terminal_mcp.py start_all.sh start_terminal_mcp.sh start_openclaw.sh start_opencode.sh start_tailscale_socat.sh; do
+            if [ ! -s "/workspaces/opencode/.codespace/$f" ]; then
+              curl -fsSL "https://raw.githubusercontent.com/jxu32889-glitch/opencode/main/.codespace/$f" -o "/workspaces/opencode/.codespace/$f" && echo "RESTORED $f" || echo "FAILED_RESTORE $f"
+            fi
+          done
+          chmod +x /workspaces/opencode/.codespace/*.sh 2>/dev/null || true
+          pgrep -f '^[^ ]*python3 [^ ]*[.]codespace/terminal_mcp[.]py$' >/dev/null || (nohup python3 /workspaces/opencode/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &)
+          sleep 2
+          echo '== proc after =='
+          ps -eo pid,lstart,cmd | grep '[t]terminal_mcp.py' || echo STILL_NO_PROC
+          curl -s -o /dev/null -w 'LOCAL_HTTP=%{http_code}\n' http://127.0.0.1:8787/mcp || true
+          if [ -n "${TERMINAL_MCP_TOKEN:-}" ]; then echo TOKEN_ENV_PRESENT=yes; else echo TOKEN_ENV_MISSING; fi
+          echo '== log tail =='
+          tail -30 /tmp/codespace-terminal-mcp.log 2>/dev/null || echo NO_LOG
+          REMOTE_EOF
+          )
           : > /tmp/ssh_out.txt
           for i in $(seq 1 20); do
             gh codespace ssh -c "$CS_NAME" -- "echo $SCRIPT_B64 | base64 -d | bash" > /tmp/ssh_out.txt 2>&1 || true
-            if grep -q 'LOCAL_HTTP=\|NO_WORKSPACE\|STILL_NO_PROC' /tmp/ssh_out.txt; then break; fi
+            if grep -q 'LOCAL_HTTP=\|NO_WORKSPACE' /tmp/ssh_out.txt; then break; fi
             echo "SSH 第 $i 次未就绪，5 秒后重试"
             sleep 5
           done
