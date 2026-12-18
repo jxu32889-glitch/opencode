@@ -39,7 +39,7 @@ jobs:
       run: chmod +x gradlew
     
     - name: Build VPN APK
-      run: ./gradlew :vpnapp:assembleDebug --no-daemon --stacktrace
+      run: cd vpnapp && ../gradlew assembleDebug --no-daemon --stacktrace
     
     - name: Find APK
       run: |
