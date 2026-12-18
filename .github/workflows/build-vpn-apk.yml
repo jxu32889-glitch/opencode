@@ -26,6 +26,11 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
     
+    - name: Set up Gradle 8.0
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: '8.0'
+    
     - name: Accept Android SDK licenses
       run: yes | sdkmanager --licenses > /dev/null || true
     
@@ -35,11 +40,8 @@ jobs:
         echo "SDK Path: $(ls -la $ANDROID_HOME 2>/dev/null || echo 'Not found')"
         sdkmanager --list_installed | head -10
     
-    - name: Grant execute permission for vpnapp gradlew
-      run: chmod +x vpnapp/gradlew
-    
     - name: Build VPN APK
-      run: cd vpnapp && ./gradlew assembleDebug --no-daemon --stacktrace
+      run: cd vpnapp && gradle assembleDebug --no-daemon --stacktrace
     
     - name: Find APK
       run: |
