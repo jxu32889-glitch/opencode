@@ -26,17 +26,23 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
     
-    - name: Setup Android SDK
-      uses: android-actions/setup-android@v2
-      with:
-        api-level: 33
-        build-tools-version: '33.0.2'
-        ndk-version: '25.1.8937393'
-    
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
       with:
-        gradle-version: '8.0'
+        gradle-version: '7.6'
+        cache-read-only: false
+        cache-write-only: false
+    
+    - name: Accept Android SDK licenses
+      run: echo "y" | $ANDROID_HOME/tools/bin/sdkmanager --licenses || true
+    
+    - name: Install Android SDK
+      run: |
+        $ANDROID_HOME/tools/bin/sdkmanager \
+          "platform-tools" \
+          "platforms;android-33" \
+          "build-tools;33.0.2" \
+          "ndk;23.2.8568313"
     
     - name: Grant execute permission for gradlew
       run: chmod +x vpnapp/gradlew
