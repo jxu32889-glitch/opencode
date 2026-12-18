@@ -66,7 +66,16 @@ jobs:
         run: yes | sdkmanager --licenses > /dev/null || true
 
       - name: Build ${{ matrix.project }}
-        run: cd ${{ matrix.project }} && gradle :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set +e
+          cd ${{ matrix.project }}
+          for i in 1 2 3; do
+            gradle :app:assembleDebug --no-daemon --stacktrace
+            if [ $? -eq 0 ]; then exit 0; fi
+            echo "Build attempt $i failed (possible Maven Central 429 rate limit), retrying in 20s..."
+            sleep 20
+          done
+          exit 1
 
       - name: Find APK
         run: |
