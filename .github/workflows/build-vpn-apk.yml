@@ -36,10 +36,10 @@ jobs:
         sdkmanager --list_installed | head -10
     
     - name: Grant execute permission for gradlew
-      run: chmod +x vpnapp/gradlew
+      run: chmod +x gradlew
     
     - name: Build VPN APK
-      run: cd vpnapp && ./gradlew assembleDebug --no-daemon --stacktrace
+      run: cd vpnapp && ../gradlew assembleDebug --no-daemon --stacktrace
     
     - name: Find APK
       run: |
