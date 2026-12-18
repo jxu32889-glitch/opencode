@@ -16,4 +16,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "AstronomyCalculator"
 include ':app'
-include ':vpnapp'
