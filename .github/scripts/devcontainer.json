@@ -1,0 +1,13 @@
+{
+  "name": "Codespace Terminal MCP",
+  "image": "mcr.microsoft.com/devcontainers/universal:2-linux",
+  "forwardPorts": [8787],
+  "portsAttributes": {
+    "8787": {
+      "label": "terminal-mcp",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "sh ${containerWorkspaceFolder}/.codespace/start_terminal_mcp.sh",
+  "postAttachCommand": "sh ${containerWorkspaceFolder}/.codespace/start_terminal_mcp.sh"
+}
