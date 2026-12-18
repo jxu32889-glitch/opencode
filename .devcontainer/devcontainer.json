@@ -1,5 +1,15 @@
 {
-  "postStartCommand": "bash .devcontainer/auto-off.sh",
-  "remoteEnv": { "AUTO_OFF_MINUTES": "30" },
-  "features": { "ghcr.io/devcontainers/features/sshd:1": { "version": "latest" } }
+  "name": "Codespace Terminal MCP",
+  "image": "mcr.microsoft.com/devcontainers/universal:2-linux",
+  "forwardPorts": [
+    8787
+  ],
+  "portsAttributes": {
+    "8787": {
+      "label": "terminal-mcp",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "sh -c 'curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8787/mcp | grep -q 405 || (nohup python3 /workspaces/opencode/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &)'",
+  "postAttachCommand": "sh -c 'curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8787/mcp | grep -q 405 || (nohup python3 /workspaces/opencode/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &)'"
 }
