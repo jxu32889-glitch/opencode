@@ -19,7 +19,12 @@ jobs:
       - name: Discover Gradle projects
         id: discover
         run: |
-          dirs=$(find . -mindepth 2 -maxdepth 2 -name settings.gradle -not -path './.git/*' -exec dirname {} \; | sed 's|^\./||' | sort)
+          # 自动发现仓库一级子目录里带 settings.gradle 的独立 Android 项目
+          # 排除 dist（仓库里历史遗留的损坏副本）
+          dirs=$(find . -mindepth 2 -maxdepth 2 -name settings.gradle \
+            -not -path './.git/*' \
+            -not -path './dist/*' \
+            -exec dirname {} \; | sed 's|^\./||' | sort)
           echo "Discovered projects:"
           echo "$dirs"
           if [ -z "$dirs" ]; then
