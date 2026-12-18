@@ -26,7 +26,6 @@ jobs:
           NAME=$(echo "$LIST" | jq -r '.codespaces[] | select(.repository.full_name=="jxu32889-glitch/opencode") | select(.display_name=="upgraded disco" or .display_name=="升级版迪斯科") | .name' | head -n1)
           if [ -z "$NAME" ] || [ "$NAME" = "null" ]; then
             echo "未找到目标 Codespace"
-            echo "$LIST" | jq -r '.codespaces[] | [.name, .display_name, .repository.full_name, .state] | @tsv'
             exit 1
           fi
           echo "Codespace=$NAME"
@@ -53,12 +52,13 @@ jobs:
           SCRIPT_B64=$(base64 -w0 <<'REMOTE_EOF'
           set -u
           cd /workspaces/opencode 2>/dev/null || { echo NO_WORKSPACE; exit 0; }
-          echo '== workspace =='
-          ls -la /workspaces/opencode || true
-          ls -la /workspaces/opencode/.codespace 2>&1 || true
-          ls -la /workspaces/opencode/.devcontainer 2>&1 || true
           echo '== proc before =='
           ps -eo pid,lstart,cmd | grep '[t]erminal_mcp.py' || echo NO_PROC
+          echo '== token presence =='
+          if tr '\0' '\n' < /proc/1/environ 2>/dev/null | cut -d= -f1 | grep -qx 'TERMINAL_MCP_TOKEN'; then echo HAS_TOKEN_IN_PID1=yes; else echo HAS_TOKEN_IN_PID1=no; fi
+          if tr '\0' '\n' < /proc/self/environ 2>/dev/null | cut -d= -f1 | grep -qx 'TERMINAL_MCP_TOKEN'; then echo HAS_TOKEN_IN_SELF=yes; else echo HAS_TOKEN_IN_SELF=no; fi
+          grep -rl 'TERMINAL_MCP_TOKEN' /etc/profile.d /etc/environment /home/codespace/.bashrc /home/codespace/.profile /home/codespace/.zshrc /home/codespace/.bash_profile 2>/dev/null || true
+          echo '== restore missing scripts =='
           mkdir -p /workspaces/opencode/.codespace
           for f in terminal_mcp.py start_all.sh start_terminal_mcp.sh start_openclaw.sh start_opencode.sh start_tailscale_socat.sh; do
             if [ ! -s "/workspaces/opencode/.codespace/$f" ]; then
@@ -66,14 +66,21 @@ jobs:
             fi
           done
           chmod +x /workspaces/opencode/.codespace/*.sh 2>/dev/null || true
-          pgrep -f '^[^ ]*python3 [^ ]*[.]codespace/terminal_mcp[.]py$' >/dev/null || (nohup python3 /workspaces/opencode/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &)
-          sleep 2
-          echo '== proc after =='
-          ps -eo pid,lstart,cmd | grep '[t]terminal_mcp.py' || echo STILL_NO_PROC
-          curl -s -o /dev/null -w 'LOCAL_HTTP=%{http_code}\n' http://127.0.0.1:8787/mcp || true
+          if [ -z "${TERMINAL_MCP_TOKEN:-}" ] && tr '\0' '\n' < /proc/1/environ 2>/dev/null | cut -d= -f1 | grep -qx 'TERMINAL_MCP_TOKEN'; then
+            TERMINAL_MCP_TOKEN=$(tr '\0' '\n' < /proc/1/environ | sed -n 's/^TERMINAL_MCP_TOKEN=//p' | head -n1)
+            export TERMINAL_MCP_TOKEN
+            echo TOKEN_LOADED_FROM_PID1=yes
+          fi
           if [ -n "${TERMINAL_MCP_TOKEN:-}" ]; then echo TOKEN_ENV_PRESENT=yes; else echo TOKEN_ENV_MISSING; fi
+          if [ -n "${TERMINAL_MCP_TOKEN:-}" ]; then
+            pgrep -f '^[^ ]*python3 [^ ]*[.]codespace/terminal_mcp[.]py$' >/dev/null || (nohup python3 /workspaces/opencode/.codespace/terminal_mcp.py > /tmp/codespace-terminal-mcp.log 2>&1 &)
+            sleep 2
+          fi
+          echo '== proc after =='
+          ps -eo pid,lstart,cmd | grep '[t]erminal_mcp.py' || echo STILL_NO_PROC
+          curl -s -o /dev/null -w 'LOCAL_HTTP=%{http_code}\n' http://127.0.0.1:8787/mcp || true
           echo '== log tail =='
-          tail -30 /tmp/codespace-terminal-mcp.log 2>/dev/null || echo NO_LOG
+          tail -20 /tmp/codespace-terminal-mcp.log 2>/dev/null || echo NO_LOG
           REMOTE_EOF
           )
           : > /tmp/ssh_out.txt
