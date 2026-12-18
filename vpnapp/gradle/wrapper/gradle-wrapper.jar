@@ -1,0 +1,3 @@
+# gradle-wrapper.jar - 需要手动下载或生成
+# 请从 https://services.gradle.org/distributions/gradle-8.0-bin.zip 下载
+# 并将 gradle-8.0/lib/gradle-wrapper.jar 放置到此位置
