@@ -21,7 +21,7 @@ jobs:
       - name: Find target Codespace and wait until Available
         id: find
         env:
-          GH_TOKEN: \${{ secrets.CODESPACE_TOKEN }}
+          GH_TOKEN: ${{ secrets.CODESPACE_TOKEN }}
           GH_PROMPT_DISABLED: "1"
         run: |
           set -euo pipefail
@@ -48,9 +48,9 @@ jobs:
 
       - name: Diagnose and repair MCP over SSH
         env:
-          GH_TOKEN: \${{ secrets.CODESPACE_TOKEN }}
+          GH_TOKEN: ${{ secrets.CODESPACE_TOKEN }}
           GH_PROMPT_DISABLED: "1"
-          CS_NAME: \${{ steps.find.outputs.name }}
+          CS_NAME: ${{ steps.find.outputs.name }}
         run: |
           set -uo pipefail
           SCRIPT_B64=$(base64 -w0 .github/scripts/repair-mcp.sh)
@@ -66,9 +66,9 @@ jobs:
 
       - name: Expose port 8787 public and verify
         env:
-          GH_TOKEN: \${{ secrets.CODESPACE_TOKEN }}
+          GH_TOKEN: ${{ secrets.CODESPACE_TOKEN }}
           GH_PROMPT_DISABLED: "1"
-          CS_NAME: \${{ steps.find.outputs.name }}
+          CS_NAME: ${{ steps.find.outputs.name }}
         run: |
           set -uo pipefail
           gh codespace ports -c "$CS_NAME" || true
