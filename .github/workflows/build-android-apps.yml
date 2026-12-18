@@ -7,6 +7,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   discover:
     runs-on: ubuntu-latest
@@ -78,3 +81,23 @@ jobs:
         with:
           name: ${{ matrix.project == 'vpnapp' && 'local-vpn-debug' || format('local-{0}-debug', matrix.project) }}
           path: ${{ env.APK_PATH }}
+
+      - name: Publish APK to Release
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          set -e
+          TAG="${PROJECT}-latest"
+          if [ "$PROJECT" = "vpnapp" ]; then
+            ASSET="local-vpn-debug.apk"
+          else
+            ASSET="local-${PROJECT}-debug.apk"
+          fi
+          cp "$APK_PATH" "$ASSET"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "${PROJECT} latest debug APK" --notes "Auto-built debug APK from ${GITHUB_SHA}" --prerelease
+          fi
+          gh release upload "$TAG" "$ASSET" --clobber
+          echo "Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
