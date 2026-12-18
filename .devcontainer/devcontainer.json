@@ -8,9 +8,6 @@
       "onAutoForward": "notify"
     }
   },
-  "postStartCommand": "sh ${containerWorkspaceFolder}/.codespace/start_all.sh",
-  "postAttachCommand": "sh ${containerWorkspaceFolder}/.codespace/start_all.sh",
-  "remoteEnv": {
-    "TERMINAL_MCP_TOKEN": "${localEnv:TERMINAL_MCP_TOKEN}"
-  }
+  "postStartCommand": "sh ${containerWorkspaceFolder}/.codespace/start_terminal_mcp.sh",
+  "postAttachCommand": "sh ${containerWorkspaceFolder}/.codespace/start_terminal_mcp.sh"
 }
