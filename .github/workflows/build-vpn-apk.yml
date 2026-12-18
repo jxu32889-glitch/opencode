@@ -2,7 +2,7 @@ name: Build Local VPN APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
     paths:
       - 'vpnapp/**'
       - '.github/workflows/build-vpn-apk.yml'
@@ -10,6 +10,7 @@ on:
     branches: [ main ]
     paths:
       - 'vpnapp/**'
+      - '.github/workflows/build-vpn-apk.yml'
   workflow_dispatch:
 
 jobs:
@@ -28,28 +29,28 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v3
       with:
-        api-level: 33
-        build-tools-version: '33.0.2'
+        api-level: 34
+        build-tools-version: '34.0.0'
         ndk-version: '25.1.8937393'
 
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
       with:
-        gradle-version: '8.1'
+        gradle-version: '8.2'
 
     - name: Grant execute permission for gradlew
       run: chmod +x vpnapp/gradlew
 
-    - name: Build APK
+    - name: Build VPN APK
       run: cd vpnapp && ./gradlew assembleDebug --stacktrace --no-daemon
 
     - name: Find APK
       run: |
-        APK_PATH=$(find vpnapp -name "*.apk" -type f | head -1)
-        echo "APK found at: $APK_PATH"
+        APK_PATH=$(find vpnapp/build/outputs/apk/debug -name "*.apk" | head -1)
+        echo "VPN APK found at: $APK_PATH"
         echo "APK_PATH=$APK_PATH" >> $GITHUB_ENV
 
-    - name: Upload APK
+    - name: Upload VPN APK
       uses: actions/upload-artifact@v4
       if: success()
       with:
