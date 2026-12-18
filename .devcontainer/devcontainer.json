@@ -9,5 +9,8 @@
     }
   },
   "postStartCommand": "sh ${containerWorkspaceFolder}/.codespace/start_all.sh",
-  "postAttachCommand": "sh ${containerWorkspaceFolder}/.codespace/start_all.sh"
+  "postAttachCommand": "sh ${containerWorkspaceFolder}/.codespace/start_all.sh",
+  "remoteEnv": {
+    "TERMINAL_MCP_TOKEN": "${localEnv:TERMINAL_MCP_TOKEN}"
+  }
 }
