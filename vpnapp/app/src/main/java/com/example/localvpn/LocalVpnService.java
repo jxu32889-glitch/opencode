@@ -8,9 +8,13 @@ import android.content.SharedPreferences;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
-import android.widget.Toast;
+import android.util.Log;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.Socket;
 import java.util.Collections;
 import java.util.Set;
 
@@ -21,13 +25,20 @@ public class LocalVpnService extends VpnService {
 
     private ParcelFileDescriptor tunInterface;
     private Thread worker;
+    private Thread forwarder;
     private TrafficAnalyzer trafficAnalyzer;
+    
+    // 黑名单应用
+    private Set<String> blockedApps;
+    private SharedPreferences prefs;
 
     @Override
     public void onCreate() {
         super.onCreate();
         VpnLogger.init(this);
         trafficAnalyzer = new TrafficAnalyzer();
+        prefs = getSharedPreferences("vpn", MODE_PRIVATE);
+        blockedApps = prefs.getStringSet("blocked", Collections.<String>emptySet());
     }
 
     @Override
@@ -69,12 +80,12 @@ public class LocalVpnService extends VpnService {
         b.addAddress("10.111.222.1", 32);
         b.addRoute("0.0.0.0", 0);
         b.addDnsServer("8.8.8.8");
-        b.setBlocking(false); // 改为false，用代码控制拦截
+        b.setBlocking(false); // 用代码控制拦截
 
-        SharedPreferences prefs = getSharedPreferences("vpn", MODE_PRIVATE);
-        Set<String> blocked = prefs.getStringSet("blocked", Collections.<String>emptySet());
+        // 读取黑名单
+        blockedApps = prefs.getStringSet("blocked", Collections.<String>emptySet());
         int applied = 0;
-        for (String pkg : blocked) {
+        for (String pkg : blockedApps) {
             try {
                 b.addDisallowedApplication(pkg);
                 applied++;
@@ -99,45 +110,36 @@ public class LocalVpnService extends VpnService {
         VpnLogger.log("本地 VPN 已启动，受管控应用数=" + applied + "，其余应用流量全部经本地隧道记录");
         trafficAnalyzer.start();
 
+        // 启动数据包读取线程
         final FileInputStream in = new FileInputStream(tunInterface.getFileDescriptor());
-        worker = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                byte[] buf = new byte[32767];
-                try {
-                    while (!Thread.currentThread().isInterrupted()) {
-                        int len = in.read(buf);
-                        if (len <= 0) break;
-                        
-                        // 获取数据包来源应用
-                        String sourceApp = getPacketSourceApp(buf, len);
-                        if (sourceApp == null) continue;
-                        
-                        // 检查是否在黑名单中
-                        boolean isBlocked = blocked.contains(sourceApp);
-                        
-                        // 解析包信息
-                        PacketInfo packet = parsePacket(buf, len, sourceApp);
-                        if (packet == null) continue;
-                        
-                        // 记录日志
-                        String logEntry = packet.toString() + (isBlocked ? " [拦截]" : " [放行]");
-                        VpnLogger.log(logEntry);
-                        
-                        // 如果是被拦截的包，丢弃不转发
-                        if (isBlocked) {
-                            continue;
-                        }
-                        
-                        // 放行的包需要转发到外网
-                        forwardPacket(packet);
-                    }
-                } catch (IOException e) {
-                    if (VpnState.isRunning) VpnLogger.log("读取隧道中断: " + e.getMessage());
+        worker = new Thread(() -> {
+            byte[] buf = new byte[32767];
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    int len = in.read(buf);
+                    if (len <= 0) break;
+                    
+                    // 处理数据包
+                    processPacket(buf, len);
                 }
+            } catch (IOException e) {
+                if (VpnState.isRunning) VpnLogger.log("读取隧道中断: " + e.getMessage());
             }
         }, "vpn-reader");
         worker.start();
+
+        // 启动数据包转发线程
+        forwarder = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    forwardPackets();
+                    Thread.sleep(10);
+                } catch (InterruptedException e) {
+                    break;
+                }
+            }
+        }, "packet-forwarder");
+        forwarder.start();
     }
 
     private void stopTunnel() {
@@ -145,6 +147,10 @@ public class LocalVpnService extends VpnService {
         if (worker != null) {
             worker.interrupt();
             worker = null;
+        }
+        if (forwarder != null) {
+            forwarder.interrupt();
+            forwarder = null;
         }
         if (trafficAnalyzer != null) {
             trafficAnalyzer.stop();
@@ -162,46 +168,113 @@ public class LocalVpnService extends VpnService {
         }
     }
 
-    private String getPacketSourceApp(byte[] buf, int len) {
-        // 这里需要使用 TrafficStats 或其他方式获取包来源
-        // 简化实现：暂时返回null，实际需要更复杂的实现
-        return null;
-    }
-
-    private PacketInfo parsePacket(byte[] buf, int len, String sourceApp) {
-        if (len < 20) return null;
-        
-        PacketInfo packet = new PacketInfo();
-        packet.sourceApp = sourceApp;
-        packet.timestamp = System.currentTimeMillis();
+    // 处理接收到的数据包
+    private void processPacket(byte[] buf, int len) {
+        if (len < 20) return;
         
         int version = (buf[0] >> 4) & 0x0f;
         if (version == 4) {
             int ihl = (buf[0] & 0x0f) * 4;
-            if (ihl < 20 || len < ihl + 4) return null;
+            if (ihl < 20 || len < ihl + 4) return;
             
-            packet.protocol = buf[9] & 0xff;
-            packet.sourceIp = ipv4(buf, 12);
-            packet.destIp = ipv4(buf, 16);
+            int proto = buf[9] & 0xff;
+            String srcIp = ipv4(buf, 12);
+            String dstIp = ipv4(buf, 16);
             
-            if (packet.protocol == 6 || packet.protocol == 17) {
-                packet.sourcePort = ((buf[ihl] & 0xff) << 8) | (buf[ihl + 1] & 0xff);
-                packet.destPort = ((buf[ihl + 2] & 0xff) << 8) | (buf[ihl + 3] & 0xff);
+            if (proto == 6 || proto == 17) {
+                int srcPort = ((buf[ihl] & 0xff) << 8) | (buf[ihl + 1] & 0xff);
+                int dstPort = ((buf[ihl + 2] & 0xff) << 8) | (buf[ihl + 3] & 0xff);
+                
+                // 检查是否为黑名单应用
+                boolean isBlocked = isBlockedApp(srcIp, srcPort, dstIp, dstPort);
+                
+                // 记录日志
+                String protoStr = proto == 6 ? "TCP" : "UDP";
+                String logEntry = protoStr + " " + srcIp + ":" + srcPort + " -> " + dstIp + ":" + dstPort + " len=" + len;
+                if (isBlocked) {
+                    logEntry += " [拦截]";
+                    VpnLogger.log(logEntry);
+                    return; // 拦截的包不转发
+                } else {
+                    logEntry += " [放行]";
+                    VpnLogger.log(logEntry);
+                }
+                
+                // 将放行的包加入转发队列
+                forwardQueue.offer(new PacketInfo(buf, len, srcIp, srcPort, dstIp, dstPort, proto));
             }
         } else if (version == 6) {
-            if (len < 44) return null;
-            packet.protocol = buf[6] & 0xff;
-            packet.sourceIp = ipv6(buf, 8);
-            packet.destIp = ipv6(buf, 24);
+            // IPv6 处理
+            if (len < 44) return;
+            int proto = buf[6] & 0xff;
+            String srcIp = ipv6(buf, 8);
+            String dstIp = ipv6(buf, 24);
+            
+            if (proto == 6 || proto == 17) {
+                int srcPort = ((buf[40] & 0xff) << 8) | (buf[41] & 0xff);
+                int dstPort = ((buf[42] & 0xff) << 8) | (buf[43] & 0xff);
+                
+                boolean isBlocked = isBlockedApp(srcIp, srcPort, dstIp, dstPort);
+                
+                String protoStr = proto == 6 ? "TCP" : "UDP";
+                String logEntry = protoStr + " " + srcIp + ":" + srcPort + " -> " + dstIp + ":" + dstPort + " len=" + len;
+                if (isBlocked) {
+                    logEntry += " [拦截]";
+                    VpnLogger.log(logEntry);
+                    return;
+                } else {
+                    logEntry += " [放行]";
+                    VpnLogger.log(logEntry);
+                }
+                
+                forwardQueue.offer(new PacketInfo(buf, len, srcIp, srcPort, dstIp, dstPort, proto));
+            }
         }
-        
-        return packet;
     }
 
+    // 检查是否为黑名单应用
+    private boolean isBlockedApp(String srcIp, int srcPort, String dstIp, int dstPort) {
+        // 简化实现：检查目标IP是否在黑名单中
+        // 实际实现需要通过TrafficStats或其他方式获取应用UID
+        return blockedApps.contains(dstIp); // 临时实现
+    }
+
+    // 转发队列
+    private final java.util.concurrent.ConcurrentLinkedQueue<PacketInfo> forwardQueue = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    // 转发数据包
+    private void forwardPackets() {
+        PacketInfo packet = forwardQueue.poll();
+        if (packet != null) {
+            forwardPacket(packet);
+        }
+    }
+
+    // 转发单个数据包
     private void forwardPacket(PacketInfo packet) {
-        // 这里需要实现数据包转发逻辑
-        // 简化实现：暂时只记录
-        VpnLogger.log("转发包: " + packet.sourceIp + ":" + packet.sourcePort + " -> " + packet.destIp + ":" + packet.destPort);
+        try {
+            if (packet.protocol == 6) {
+                // TCP 转发
+                Socket socket = new Socket(packet.destIp, packet.destPort);
+                socket.getOutputStream().write(packet.data, 0, packet.length);
+                socket.close();
+            } else if (packet.protocol == 17) {
+                // UDP 转发
+                DatagramSocket socket = new DatagramSocket();
+                DatagramPacket dp = new DatagramPacket(packet.data, packet.length, 
+                    InetAddress.getByName(packet.destIp), packet.destPort);
+                socket.send(dp);
+                socket.close();
+            }
+        } catch (Exception e) {
+            VpnLogger.log("转发数据包失败: " + e.getMessage());
+        }
+    }
+
+    // 恢复隧道（网络状态变化时调用）
+    public static void restoreTunnel() {
+        // 这里可以添加恢复隧道的逻辑
+        VpnLogger.log("恢复VPN隧道");
     }
 
     private static String ipv4(byte[] b, int off) {
@@ -224,20 +297,25 @@ public class LocalVpnService extends VpnService {
         super.onDestroy();
     }
 
-    // 数据包信息类
+    // 数据包信息
     private static class PacketInfo {
-        String sourceApp;
-        long timestamp;
-        int protocol;
+        byte[] data;
+        int length;
         String sourceIp;
         int sourcePort;
         String destIp;
         int destPort;
+        int protocol;
         
-        @Override
-        public String toString() {
-            String proto = protocol == 6 ? "TCP" : protocol == 17 ? "UDP" : "PROTO-" + protocol;
-            return proto + " " + sourceIp + ":" + sourcePort + " -> " + destIp + ":" + destPort + " len=" + 0;
+        public PacketInfo(byte[] data, int length, String sourceIp, int sourcePort, 
+                         String destIp, int destPort, int protocol) {
+            this.data = data;
+            this.length = length;
+            this.sourceIp = sourceIp;
+            this.sourcePort = sourcePort;
+            this.destIp = destIp;
+            this.destPort = destPort;
+            this.protocol = protocol;
         }
     }
 
@@ -252,7 +330,7 @@ public class LocalVpnService extends VpnService {
                 while (running) {
                     try {
                         analyzeTraffic();
-                        Thread.sleep(5000); // 每5秒分析一次
+                        Thread.sleep(5000);
                     } catch (InterruptedException e) {
                         break;
                     }
@@ -269,7 +347,7 @@ public class LocalVpnService extends VpnService {
         }
         
         private void analyzeTraffic() {
-            // 这里实现流量分析逻辑
+            // 实现流量分析逻辑
             VpnLogger.log("执行网络行为分析...");
         }
     }
