@@ -1,3 +1,4 @@
+# temporary boot verification fallback run
 name: Expose Codespace Terminal MCP
 
 on:
