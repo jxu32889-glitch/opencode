@@ -15,7 +15,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     
     steps:
     - uses: actions/checkout@v4
@@ -26,29 +26,20 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
     
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v4
-      with:
-        gradle-version: '7.6'
-        cache-read-only: false
-        cache-write-only: false
+    - name: Accept licenses
+      run: yes | sdkmanager --licenses > /dev/null || true
     
-    - name: Accept Android SDK licenses
-      run: echo "y" | $ANDROID_HOME/tools/bin/sdkmanager --licenses || true
-    
-    - name: Install Android SDK
+    - name: Verify SDK
       run: |
-        $ANDROID_HOME/tools/bin/sdkmanager \
-          "platform-tools" \
-          "platforms;android-33" \
-          "build-tools;33.0.2" \
-          "ndk;23.2.8568313"
+        echo "ANDROID_HOME: $ANDROID_HOME"
+        echo "SDK Path: $(ls -la $ANDROID_HOME 2>/dev/null || echo 'Not found')"
+        sdkmanager --list_installed | head -10
     
     - name: Grant execute permission for gradlew
       run: chmod +x vpnapp/gradlew
     
     - name: Build VPN APK
-      run: cd vpnapp && ./gradlew assembleDebug --stacktrace --no-daemon
+      run: cd vpnapp && ./gradlew assembleDebug --no-daemon --stacktrace
     
     - name: Find APK
       run: |
